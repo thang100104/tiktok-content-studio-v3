@@ -23,7 +23,16 @@
 - Cài FFmpeg/espeak-ng/DejaVu rồi chạy `python scripts/smoke_render.py --voice`: dựng và giải mã MP4 có giọng đọc tiếng Việt thành công.
 - Đây là kiểm thử trên cloud cho phần mềm và encoder, chưa phải nghiệm thu kết nối Gemini/Supabase/Render sản xuất.
 
-## Chưa được kiểm chứng trực tiếp tại thời điểm ghi báo cáo
+## Cloudflare Pages đã triển khai
+
+- Website production: [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/).
+- Deployment ID: `4d7c4860-ffac-45cb-9dc0-d722fb852cf2`, environment `Production`, branch `main`, source `44a2802`.
+- URL production trả HTTP 200 và đúng tiêu đề `TikTok Content Studio V3`.
+- Đã xác nhận CSP, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy và Permissions-Policy trên phản hồi thật từ Pages.
+- OAuth chỉ có account/user read và Pages write, không có billing write. Credential được mã hóa với khóa bảo vệ trong macOS Keychain.
+- Bản đã xuất bản chưa có Supabase publishable key, nên hiển thị hướng dẫn kết nối; chức năng tài khoản và sản xuất cloud còn chờ cấu hình dưới đây.
+
+## Các phần cloud còn chờ cấu hình
 
 - Chưa áp dụng migration lên Supabase project cloud vì CLI chưa có access token/quyền kết nối project.
 - Chưa gọi Gemini thật vì chưa có API key của project Free chưa bật billing.

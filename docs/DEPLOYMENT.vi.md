@@ -101,11 +101,13 @@ Nếu callback localhost không hoàn tất, dùng `npx wrangler@4 login --devic
 ```sh
 npm ci --ignore-scripts
 npm run check
-npx wrangler@4 pages project create tiktok-content-studio-v3 --production-branch main
+npx wrangler@4 pages project create tiktok-content-studio-v3 --production-branch main --force
 npx wrangler@4 pages deploy dist --project-name tiktok-content-studio-v3 --branch main
 ```
 
 Không chạy `project create` nếu project Pages cùng tên đã tồn tại. Chọn Git integration **hoặc** Direct Upload cho project theo [tài liệu Cloudflare](https://developers.cloudflare.com/pages/get-started/direct-upload/), vì không thể tự do chuyển kiểu project sau khi tạo.
+
+Với Wrangler 4.170.0, `--force` ở lệnh tạo mới giữ project trên Cloudflare Pages thay vì tự chuyển sang Workers. Sau khi project đã tồn tại, không thêm `--force` vào lệnh deploy/list. Project `tiktok-content-studio-v3` đã được tạo và triển khai theo kiểu Direct Upload.
 
 Workflow `pages.yml` là lựa chọn khác cho Direct Upload, mặc định bị vô hiệu hóa: đặt repository variable `PAGES_DEPLOY_ENABLED=true`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_SUPABASE_PUBLISHABLE_KEY` và secret `CLOUDFLARE_API_TOKEN` chỉ có quyền Pages Edit. Tạo Pages project trước, rồi chạy workflow thủ công. Không cần lưu Gemini/service role key trong GitHub. Nếu dùng Git integration, giữ workflow này tắt.
 

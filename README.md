@@ -2,6 +2,8 @@
 
 Ứng dụng tiếng Việt dùng dữ liệu thật: React/TypeScript trên Cloudflare Pages, Supabase Auth/Postgres/Storage, Gemini tạo kịch bản và Python/FFmpeg dựng MP4 trên Render Free. Chạy được khi MacBook tắt sau khi cấu hình cloud.
 
+Website đã xuất bản: [TikTok Content Studio V3](https://tiktok-content-studio-v3.pages.dev/). Hiện website còn chờ khóa Supabase, database và renderer cloud được cấu hình; chưa nghiệm thu sản xuất tự động trên tài khoản thật.
+
 **Không cần thẻ và không tự kích hoạt dịch vụ trả phí.** Đây là cấu hình có hạn mức cho cá nhân; không có cam kết chạy 24/7 hoặc sản xuất không giới hạn cho 20+ kênh. Worker mặc định chỉ cho phép 20 **lượt thử** mỗi ngày trên toàn dự án, mỗi workspace 10 lượt, một video tại một thời điểm.
 
 ## Chức năng đã triển khai

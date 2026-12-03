@@ -9,6 +9,7 @@ __pycache__/
 .DS_Store
 .wrangler/
 .supabase/
+supabase/.temp/
 artifacts/
 *.mp4
 *.wav
