@@ -14,6 +14,15 @@
 - Bản build production phục vụ ở localhost trả HTTP 200; file `_headers` bảo mật được copy vào `dist`. Header phải được kiểm tra lại trên Pages vì Vite preview không áp dụng `_headers`.
 - Đã xem một frame lấy từ MP4: chữ tiếng Việt có dấu hiển thị đúng, nội dung nằm trong vùng an toàn.
 
+## Đã chạy trên GitHub Actions
+
+[Lượt CI 47030808166](https://github.com/thang100104/tiktok-content-studio-v3/actions/runs/47030808166) của commit `db6c4ba51e4bd82ed61469c9a83a783056bde71a` kết thúc **success** lúc 10:52 ngày 03/12/2026 (giờ Việt Nam).
+
+- Ubuntu, Node 22, Python 3.12: cài dependency, 7 test PostgreSQL và build frontend đều đạt.
+- Cả 9 test Python đạt.
+- Cài FFmpeg/espeak-ng/DejaVu rồi chạy `python scripts/smoke_render.py --voice`: dựng và giải mã MP4 có giọng đọc tiếng Việt thành công.
+- Đây là kiểm thử trên cloud cho phần mềm và encoder, chưa phải nghiệm thu kết nối Gemini/Supabase/Render sản xuất.
+
 ## Chưa được kiểm chứng trực tiếp tại thời điểm ghi báo cáo
 
 - Chưa áp dụng migration lên Supabase project cloud vì CLI chưa có access token/quyền kết nối project.
@@ -21,7 +30,7 @@
 - Chưa triển khai Render vì chưa có phiên kết nối và Secrets.
 - Chưa nghiệm thu Supabase Cron/pg_net/Vault, cold start Render, sản xuất khi MacBook tắt, hoặc signed URL bằng tài khoản cloud thật.
 - Chưa kiểm tra tương tác trực quan trong trình duyệt: quyền điều khiển máy tính không được cấp. CSS có breakpoint điện thoại/máy tính, nhưng build thành công không thay thế browser QA.
-- Giọng espeak-ng chưa chạy trên máy Mac hiện tại; CI Linux có bước cài espeak-ng và smoke test `--voice` để kiểm tra phần đó. Không coi cấu hình CI là bằng chứng CI đã chạy đạt trước khi xem kết quả GitHub.
+- Giọng espeak-ng chưa chạy trên máy Mac hiện tại; phần này đã được kiểm chứng đạt trên CI Linux như ghi ở trên.
 - Chưa có cam kết công suất/SLA trên Free tier. Quản lý 25 kênh đã test không chứng minh có thể sản xuất 25 video mỗi ngày miễn phí.
 
 Sau khi cấp quyền triển khai, thực hiện checklist nghiệm thu cloud trong `docs/DEPLOYMENT.vi.md` và cập nhật báo cáo bằng kết quả thực tế.
