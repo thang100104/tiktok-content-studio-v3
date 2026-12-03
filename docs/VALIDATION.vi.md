@@ -29,6 +29,7 @@
 - Deployment ID: `4d7c4860-ffac-45cb-9dc0-d722fb852cf2`, environment `Production`, branch `main`, source `44a2802`.
 - URL production trả HTTP 200 và đúng tiêu đề `TikTok Content Studio V3`.
 - Đã xác nhận CSP, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy và Permissions-Policy trên phản hồi thật từ Pages.
+- Đã tải JavaScript/CSS từ production và so sánh SHA-256 với `dist`: cả hai khớp hoàn toàn với bản build đã kiểm thử.
 - OAuth chỉ có account/user read và Pages write, không có billing write. Credential được mã hóa với khóa bảo vệ trong macOS Keychain.
 - Bản đã xuất bản chưa có Supabase publishable key, nên hiển thị hướng dẫn kết nối; chức năng tài khoản và sản xuất cloud còn chờ cấu hình dưới đây.
 
