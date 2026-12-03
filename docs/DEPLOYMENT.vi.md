@@ -96,6 +96,8 @@ Deploy. URL nhận được dạng `https://tiktok-content-studio-v3.pages.dev` 
 
 Cách CLI, sau khi tự đăng nhập `npx wrangler@4 login --scopes account:read user:read pages:write` (không cần quyền billing):
 
+Nếu callback localhost không hoàn tất, dùng `npx wrangler@4 login --device --scopes account:read user:read pages:write --use-keyring`, nhập mã thiết bị vào trang Cloudflare chính thức được CLI hiển thị. Mã có thời hạn; không đưa OAuth token vào chat. Giữ Keychain bật để bảo vệ credential trên máy.
+
 ```sh
 npm ci --ignore-scripts
 npm run check
