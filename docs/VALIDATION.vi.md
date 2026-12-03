@@ -1,0 +1,27 @@
+# Kiểm chứng ngày 03/12/2026
+
+## Đã chạy trên máy phát triển
+
+- `npm run check`: 7/7 test database đạt; TypeScript và Vite build production đạt.
+- Migration `001_studio.sql` được thực thi trên PostgreSQL nhúng PGlite, không dùng mock SQL. Test tạo role anon/authenticated/service_role, bật RLS và đổi người dùng để kiểm tra truy cập.
+- Test nhập 25 tài khoản thành công; user khác không đọc được; sửa owner, tự thêm membership, cập nhật job trực tiếp và gọi worker RPC bị chặn.
+- Claim đồng thời khi có lease đang hiệu lực trả null; lease hết hạn được nhận lại với token mới; token cũ không cập nhật được. Complete lặp lại trả receipt an toàn, không tạo video trùng.
+- Kiểm tra giờ Việt Nam: 08:00 Asia/Ho_Chi_Minh tương ứng 01:00 UTC. Materialize lịch hai lần chỉ tạo một job.
+- Chạm giới hạn lượt/ngày hoặc dung lượng storage thì không nhận thêm job.
+- Python unittest: 9/9 test đạt, gồm `/tick` yêu cầu secret, `/healthz` không lộ credential, key Supabase mới không bị dùng như JWT và phản hồi commit mất không làm xóa video đã lưu. Test mở HTTP localhost thật.
+- `scripts/smoke_render.py`: dựng MP4 15 giây, 360×640, chữ tiếng Việt, H.264/AAC; file được giải mã toàn bộ thành công bằng FFmpeg. Kích thước lượt kiểm tra: 90.698 byte.
+- `npm install` báo không phát hiện vulnerability tại thời điểm cài dependency.
+- Bản build production phục vụ ở localhost trả HTTP 200; file `_headers` bảo mật được copy vào `dist`. Header phải được kiểm tra lại trên Pages vì Vite preview không áp dụng `_headers`.
+- Đã xem một frame lấy từ MP4: chữ tiếng Việt có dấu hiển thị đúng, nội dung nằm trong vùng an toàn.
+
+## Chưa được kiểm chứng trực tiếp tại thời điểm ghi báo cáo
+
+- Chưa áp dụng migration lên Supabase project cloud vì CLI chưa có access token/quyền kết nối project.
+- Chưa gọi Gemini thật vì chưa có API key của project Free chưa bật billing.
+- Chưa triển khai Render vì chưa có phiên kết nối và Secrets.
+- Chưa nghiệm thu Supabase Cron/pg_net/Vault, cold start Render, sản xuất khi MacBook tắt, hoặc signed URL bằng tài khoản cloud thật.
+- Chưa kiểm tra tương tác trực quan trong trình duyệt: quyền điều khiển máy tính không được cấp. CSS có breakpoint điện thoại/máy tính, nhưng build thành công không thay thế browser QA.
+- Giọng espeak-ng chưa chạy trên máy Mac hiện tại; CI Linux có bước cài espeak-ng và smoke test `--voice` để kiểm tra phần đó. Không coi cấu hình CI là bằng chứng CI đã chạy đạt trước khi xem kết quả GitHub.
+- Chưa có cam kết công suất/SLA trên Free tier. Quản lý 25 kênh đã test không chứng minh có thể sản xuất 25 video mỗi ngày miễn phí.
+
+Sau khi cấp quyền triển khai, thực hiện checklist nghiệm thu cloud trong `docs/DEPLOYMENT.vi.md` và cập nhật báo cáo bằng kết quả thực tế.

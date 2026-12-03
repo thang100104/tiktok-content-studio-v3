@@ -1,0 +1,6 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://qtwgpgmaphiyearlhkbc.supabase.co; media-src 'self' blob: https://qtwgpgmaphiyearlhkbc.supabase.co; connect-src 'self' https://qtwgpgmaphiyearlhkbc.supabase.co wss://qtwgpgmaphiyearlhkbc.supabase.co; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

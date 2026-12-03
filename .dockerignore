@@ -1,0 +1,8 @@
+.git
+node_modules
+.venv
+dist
+.env*
+artifacts
+tests
+docs

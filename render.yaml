@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tiktok-studio-renderer
+    runtime: docker
+    plan: free
+    numInstances: 1
+    healthCheckPath: /healthz
+    autoDeployTrigger: off
+    envVars:
+      - key: SUPABASE_URL
+        value: https://qtwgpgmaphiyearlhkbc.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: WORKER_SECRET
+        generateValue: true
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: FREE_TIER_CONFIRMED
+        value: "false"
