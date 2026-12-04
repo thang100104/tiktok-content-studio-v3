@@ -1,0 +1,8 @@
+project_id = "qtwgpgmaphiyearlhkbc"
+
+[auth]
+site_url = "https://tiktok-content-studio-v3.pages.dev"
+additional_redirect_urls = ["https://tiktok-content-studio-v3.pages.dev/"]
+
+[auth.email]
+enable_confirmations = true

@@ -10,6 +10,7 @@ __pycache__/
 .wrangler/
 .supabase/
 supabase/.temp/
+.tools/
 artifacts/
 *.mp4
 *.wav
