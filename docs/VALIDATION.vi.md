@@ -1,4 +1,4 @@
-# Kiểm chứng ngày 03/12/2026
+# Kiểm chứng ngày 03–04/12/2026
 
 ## Đã chạy trên máy phát triển
 
@@ -23,24 +23,35 @@
 - Cài FFmpeg/espeak-ng/DejaVu rồi chạy `python scripts/smoke_render.py --voice`: dựng và giải mã MP4 có giọng đọc tiếng Việt thành công.
 - Đây là kiểm thử trên cloud cho phần mềm và encoder, chưa phải nghiệm thu kết nối Gemini/Supabase/Render sản xuất.
 
+[Lượt CI 47269605176](https://github.com/thang100104/tiktok-content-studio-v3/actions/runs/47269605176) của commit `eb540458dfae729ab711a5c61e7cfd3088fd2356` ngày 04/12/2026 cũng đã **success**, gồm database tests, build frontend, Python tests và smoke render có giọng đọc.
+
 ## Cloudflare Pages đã triển khai
 
 - Website production: [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/).
-- Deployment ID: `4d7c4860-ffac-45cb-9dc0-d722fb852cf2`, environment `Production`, branch `main`, source `44a2802`.
+- Bản đầu ngày 03/12: deployment `4d7c4860-ffac-45cb-9dc0-d722fb852cf2`. Bản cập nhật ngày 04/12 dùng [deployment `707a14dc`](https://707a14dc.tiktok-content-studio-v3.pages.dev), branch `main`, source ứng dụng `eb54045`.
 - URL production trả HTTP 200 và đúng tiêu đề `TikTok Content Studio V3`.
 - Đã xác nhận CSP, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy và Permissions-Policy trên phản hồi thật từ Pages.
 - Đã tải JavaScript/CSS từ production và so sánh SHA-256 với `dist`: cả hai khớp hoàn toàn với bản build đã kiểm thử.
 - OAuth chỉ có account/user read và Pages write, không có billing write. Credential được mã hóa với khóa bảo vệ trong macOS Keychain.
-- Bản đã xuất bản chưa có Supabase publishable key, nên hiển thị hướng dẫn kết nối; chức năng tài khoản và sản xuất cloud còn chờ cấu hình dưới đây.
+- Bản ngày 04/12 đã build với Supabase publishable key và project URL thật. Tải lại HTML production xác nhận asset mới `index-DiuatUcn.js`; cả JavaScript 496.098 byte và CSS 29.652 byte có SHA-256 khớp với `dist`. Bundle production có khóa publishable, đủ điều kiện bật giao diện đăng nhập.
+
+## Supabase cloud đã cấu hình ngày 04/12/2026
+
+- Đăng nhập Supabase CLI chính thức thành công và dùng project `qtwgpgmaphiyearlhkbc`.
+- Áp dụng `001_studio.sql` và `002_cloud_scheduler.sql` thành công. Truy vấn database xác nhận 8 bảng public và cả 8 bật RLS.
+- `supabase/verify_cloud.sql` chạy thành công trên cloud: hai user tạm, tạo 25 kênh, bootstrap idempotent, tạo hàng đợi qua RPC; chặn tự sửa trạng thái, đọc/ghi chéo workspace và thêm membership để nâng quyền. Kiểm tra bucket riêng tư tối đa 20 MB và quyền gọi RPC cloud. Toàn bộ test được rollback.
+- Auth Site URL và redirect URL trỏ đúng website Pages. `config push` báo chỉ đổi hai trường URL và giữ nguyên 7 trường remote-only, gồm MFA và rate limit.
+- Gọi `/auth/v1/settings` thật bằng publishable key trả HTTP 200: Email enabled, mailer autoconfirm false. Đọc `/rest/v1/accounts` bằng quyền ẩn danh trả HTTP 401 / PostgreSQL `42501`.
+- Khóa publishable đã được cấu hình thành GitHub repository variable; không đưa service role/Gemini key vào repository hoặc frontend.
+- Chưa áp dụng `enable_cloud.sql` hay cấu hình Vault cho worker. Truy vấn đọc lại số cron cuối không chạy được do bộ duyệt quyền tự động hết thời gian; chưa coi scheduler đã nghiệm thu.
 
 ## Các phần cloud còn chờ cấu hình
 
-- Chưa áp dụng migration lên Supabase project cloud vì CLI chưa có access token/quyền kết nối project.
 - Chưa gọi Gemini thật vì chưa có API key của project Free chưa bật billing.
-- Chưa triển khai Render vì chưa có phiên kết nối và Secrets.
+- Chưa triển khai Render vì chưa đăng nhập được tài khoản và chưa có Secrets. CLI đã mở luồng Authorize CLI, nhưng trả `slow_down`; người dùng báo chưa đăng nhập được Render.
 - Chưa nghiệm thu Supabase Cron/pg_net/Vault, cold start Render, sản xuất khi MacBook tắt, hoặc signed URL bằng tài khoản cloud thật.
 - Chưa kiểm tra tương tác trực quan trong trình duyệt: quyền điều khiển máy tính không được cấp. CSS có breakpoint điện thoại/máy tính, nhưng build thành công không thay thế browser QA.
 - Giọng espeak-ng chưa chạy trên máy Mac hiện tại; phần này đã được kiểm chứng đạt trên CI Linux như ghi ở trên.
 - Chưa có cam kết công suất/SLA trên Free tier. Quản lý 25 kênh đã test không chứng minh có thể sản xuất 25 video mỗi ngày miễn phí.
 
-Sau khi cấp quyền triển khai, thực hiện checklist nghiệm thu cloud trong `docs/DEPLOYMENT.vi.md` và cập nhật báo cáo bằng kết quả thực tế.
+Khi Render và Gemini sẵn sàng, thực hiện checklist nghiệm thu toàn luồng trong `docs/DEPLOYMENT.vi.md` và cập nhật báo cáo bằng kết quả thực tế.

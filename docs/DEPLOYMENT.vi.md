@@ -4,6 +4,8 @@ Không đăng ký trial yêu cầu thẻ, không thêm phương thức thanh to�
 
 ## 1. Supabase project qtwgpgmaphiyearlhkbc
 
+**Đã thực hiện ngày 04/12/2026:** áp dụng migration `001` và `002`, bật RLS cả 8 bảng, cấu hình Auth về URL Pages, giữ xác nhận email. Script `supabase/verify_cloud.sql` đã đạt trên database cloud bằng transaction rollback. Không chạy lại migration `001` trên project này. Vault và cron sản xuất chưa được kích hoạt vì renderer còn chờ đăng nhập Render/khóa Gemini.
+
 Mở [project Supabase](https://supabase.com/dashboard/project/qtwgpgmaphiyearlhkbc). Kiểm tra organization đang ở Free plan.
 
 1. SQL Editor: chạy toàn bộ `supabase/migrations/001_studio.sql` **một lần**. Migration được bao trong transaction; không dùng chức năng xóa schema để chạy lại.
@@ -28,6 +30,10 @@ select id, public, file_size_limit from storage.buckets where id='studio-videos'
 ```
 
 CLI nếu đã có Supabase access token: `npx supabase@2 link --project-ref qtwgpgmaphiyearlhkbc` rồi `npx supabase@2 db push`. Chỉ dùng nếu đã kiểm tra migration history của project. SQL Editor là cách đơn giản cho project chưa có lịch sử migration CLI.
+
+Project này đã áp dụng SQL qua Management API, không dùng migration history CLI. Để kiểm tra lại mà không để lại dữ liệu thử, dùng `supabase db query --linked --project-ref qtwgpgmaphiyearlhkbc --file supabase/verify_cloud.sql`. Script yêu cầu quyền quản trị, tạo hai user tạm trong transaction, kiểm tra 25 kênh/quyền truy cập rồi rollback; không gửi email hay gọi renderer.
+
+Cấu hình `supabase/config.toml` chỉ khai báo URL Auth và yêu cầu xác nhận email. CLI `2.122.1` giữ nguyên các trường không khai báo. Luôn xem `config diff` trước `config push`; không ghi đè các giá trị MFA/rate limit của project bằng mặc định local.
 
 ## 2. Gemini Free
 
