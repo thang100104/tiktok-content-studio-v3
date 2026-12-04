@@ -43,12 +43,20 @@
 - Auth Site URL và redirect URL trỏ đúng website Pages. `config push` báo chỉ đổi hai trường URL và giữ nguyên 7 trường remote-only, gồm MFA và rate limit.
 - Gọi `/auth/v1/settings` thật bằng publishable key trả HTTP 200: Email enabled, mailer autoconfirm false. Đọc `/rest/v1/accounts` bằng quyền ẩn danh trả HTTP 401 / PostgreSQL `42501`.
 - Khóa publishable đã được cấu hình thành GitHub repository variable; không đưa service role/Gemini key vào repository hoặc frontend.
-- Chưa áp dụng `enable_cloud.sql` hay cấu hình Vault cho worker. Truy vấn đọc lại số cron cuối không chạy được do bộ duyệt quyền tự động hết thời gian; chưa coi scheduler đã nghiệm thu.
+- Vault đã có `studio_worker_url` và `studio_worker_secret`. Truy vấn xác nhận có 2 mục, 0 cron sản xuất và cả `anon`/`authenticated` đều không được SELECT `vault.decrypted_secrets`. Chưa áp dụng `enable_cloud.sql` hoặc nghiệm thu scheduler.
+
+## Render Free đã tạo ngày 04/12/2026
+
+- Render CLI được cấp quyền thành công. Worker mới ID `srv-dc94kss9v7es7397m3dg`, tên `tiktok-studio-renderer`, repository đúng project, region Singapore, runtime Docker và API xác nhận plan `free`.
+- URL dịch vụ được cấp: `https://tiktok-studio-renderer.onrender.com`. Chưa coi URL này healthy khi chưa đủ cấu hình.
+- Đã lưu Supabase server credential và `WORKER_SECRET` qua Render API; giữ giá trị trong memory, không ghi ra file, tham số lệnh, log hay repository. SQL Vault được gửi qua stdin.
+- Deploy đầu `dep-dc94kt49v7es7397m4p0` build Docker thành công nhưng `update_failed`: log ứng dụng báo thiếu biến môi trường bắt buộc. Tại lần kiểm tra, chưa có `GEMINI_API_KEY` và `FREE_TIER_CONFIRMED=false`.
+- `scripts/smoke_cloud.py` đã kiểm tra cú pháp và CLI help. Chưa chạy kiểm thử toàn luồng; script cần Gemini, worker healthy và cron. Không coi việc có script là kết quả test đã đạt.
 
 ## Các phần cloud còn chờ cấu hình
 
 - Chưa gọi Gemini thật vì chưa có API key của project Free chưa bật billing.
-- Chưa triển khai Render vì chưa đăng nhập được tài khoản và chưa có Secrets. CLI đã mở luồng Authorize CLI, nhưng trả `slow_down`; người dùng báo chưa đăng nhập được Render.
+- Chưa có bản Render healthy vì còn chờ khóa Gemini Free và xác nhận billing tắt từ người vận hành.
 - Chưa nghiệm thu Supabase Cron/pg_net/Vault, cold start Render, sản xuất khi MacBook tắt, hoặc signed URL bằng tài khoản cloud thật.
 - Chưa kiểm tra tương tác trực quan trong trình duyệt: quyền điều khiển máy tính không được cấp. CSS có breakpoint điện thoại/máy tính, nhưng build thành công không thay thế browser QA.
 - Giọng espeak-ng chưa chạy trên máy Mac hiện tại; phần này đã được kiểm chứng đạt trên CI Linux như ghi ở trên.

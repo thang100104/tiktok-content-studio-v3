@@ -4,7 +4,7 @@ Không đăng ký trial yêu cầu thẻ, không thêm phương thức thanh to�
 
 ## 1. Supabase project qtwgpgmaphiyearlhkbc
 
-**Đã thực hiện ngày 04/12/2026:** áp dụng migration `001` và `002`, bật RLS cả 8 bảng, cấu hình Auth về URL Pages, giữ xác nhận email. Script `supabase/verify_cloud.sql` đã đạt trên database cloud bằng transaction rollback. Không chạy lại migration `001` trên project này. Vault và cron sản xuất chưa được kích hoạt vì renderer còn chờ đăng nhập Render/khóa Gemini.
+**Đã thực hiện ngày 04/12/2026:** áp dụng migration `001` và `002`, bật RLS cả 8 bảng, cấu hình Auth về URL Pages, giữ xác nhận email. Script `supabase/verify_cloud.sql` đã đạt trên database cloud bằng transaction rollback. Không chạy lại migration `001` trên project này. Vault đã có cấu hình worker; cron sản xuất chưa bật vì còn chờ khóa Gemini.
 
 Mở [project Supabase](https://supabase.com/dashboard/project/qtwgpgmaphiyearlhkbc). Kiểm tra organization đang ở Free plan.
 
@@ -45,6 +45,8 @@ Worker chỉ dùng API tạo văn bản JSON, không tools/grounding/Veo/image/T
 
 ## 3. Render Free — Python/FFmpeg
 
+**Dịch vụ đã tạo:** [tiktok-studio-renderer](https://dashboard.render.com/web/srv-dc94kss9v7es7397m3dg), ID `srv-dc94kss9v7es7397m3dg`, URL `https://tiktok-studio-renderer.onrender.com`, Docker, Singapore, plan Free, autodeploy off. Không tạo thêm dịch vụ trùng tên. Supabase server key và worker secret đã được lưu vào Environment. Còn cần `GEMINI_API_KEY` và xác nhận `FREE_TIER_CONFIRMED=true`; sau đó deploy lại và nghiệm thu. Image Docker đầu đã build thành công; lần khởi động đầu dừng do chưa đủ biến bắt buộc.
+
 Mở [Render Dashboard](https://dashboard.render.com/), dùng tài khoản hiện có. Tạo **Web Service**, kết nối repository `thang100104/tiktok-content-studio-v3`, chọn runtime Docker, Dockerfile ở gốc. Chọn **Free**. Không chọn Background Worker hoặc Cron Job. Không tạo database Render; dữ liệu nằm trong Supabase.
 
 Bạn có thể dùng Blueprint `render.yaml` nếu Render cho tạo mà không yêu cầu thẻ; nếu yêu cầu thẻ thì dừng Blueprint và dùng Web Service thủ công chỉ khi luồng đó vẫn miễn phí.
@@ -67,6 +69,8 @@ Tạo worker secret bằng trình quản lý mật khẩu, hoặc `python3 -c 'i
 Deploy, chờ `/healthz` trả `{"status":"ok","version":"3.0.0"}`. Nếu chưa xác nhận Free tier, worker cố ý từ chối khởi động. `/healthz` không kiểm tra quyền Supabase/Gemini; kiểm tra toàn luồng bằng tác vụ thật ở bước 6.
 
 ## 4. Supabase Vault và lịch cloud
+
+Hai mục Vault bên dưới đã được tạo cho project này. Kiểm tra quyền đã đạt: role `anon` và `authenticated` không có quyền SELECT trên `vault.decrypted_secrets`. Cron sản xuất hiện có 0 job; không bật trước khi worker và Gemini sẵn sàng.
 
 Supabase Database → Vault, thêm hai secret qua Dashboard:
 
