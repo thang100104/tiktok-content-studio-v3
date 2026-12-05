@@ -32,6 +32,8 @@ Job attempts và cron logs cũng chiếm database. Theo dõi kích thước data
 6. Storage gần đầy: tải video cần giữ rồi xóa trong kho. Không xóa record metadata trước file bằng SQL thủ công.
 7. Worker crash: lease 12 phút cho phép nhận lại. Chỉ metadata và job bền vững; file tạm trên Render có thể mất khi restart.
 
+Nếu lỗi ghi `Gemini trả HTTP 400 (FAILED_PRECONDITION)` và vị trí IP không được hỗ trợ, kiểm tra [khu vực khả dụng của Gemini](https://aistudio.google.com/docs/available-regions). Ngày 05/12/2026, worker Singapore của project gặp lỗi này; chuyển worker Free sang Oregon và cập nhật Vault đã giải quyết, video toàn luồng đã đạt. Worker Singapore hiện suspend; không bật lại hoặc tạo nhiều worker để thử quota. Khi chuyển vùng, tạm dừng nhận việc, cấu hình đầy đủ secrets trên worker mới, kiểm tra health rồi đổi URL trong Vault. Không đổi sang model/dịch vụ trả phí để xử lý lỗi vị trí.
+
 ## Dừng khẩn cấp
 
 Trang Quản trị tạm dừng workspace. Dừng toàn hệ thống bằng SQL trong Supabase Dashboard:

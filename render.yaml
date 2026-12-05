@@ -1,8 +1,9 @@
 services:
   - type: web
-    name: tiktok-studio-renderer
+    name: tiktok-studio-renderer-us
     runtime: docker
     plan: free
+    region: oregon
     numInstances: 1
     healthCheckPath: /healthz
     autoDeployTrigger: off

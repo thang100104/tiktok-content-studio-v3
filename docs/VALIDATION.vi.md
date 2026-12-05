@@ -1,65 +1,65 @@
-# Kiểm chứng ngày 03–04/12/2026
+# Nghiệm thu ngày 05/12/2026
 
-## Đã chạy trên máy phát triển
+Website, database và worker đã kết nối thực. Một tác vụ do người dùng Supabase đăng nhập tạo đã được cron cloud nhận, Gemini viết kịch bản, Python/FFmpeg dựng video có giọng đọc và lưu vào kho riêng tư. Không dùng worker trên Mac để dựng video nghiệm thu.
 
-- `npm run check`: 7/7 test database đạt; TypeScript và Vite build production đạt.
-- Migration `001_studio.sql` được thực thi trên PostgreSQL nhúng PGlite, không dùng mock SQL. Test tạo role anon/authenticated/service_role, bật RLS và đổi người dùng để kiểm tra truy cập.
-- Test nhập 25 tài khoản thành công; user khác không đọc được; sửa owner, tự thêm membership, cập nhật job trực tiếp và gọi worker RPC bị chặn.
-- Claim đồng thời khi có lease đang hiệu lực trả null; lease hết hạn được nhận lại với token mới; token cũ không cập nhật được. Complete lặp lại trả receipt an toàn, không tạo video trùng.
-- Kiểm tra giờ Việt Nam: 08:00 Asia/Ho_Chi_Minh tương ứng 01:00 UTC. Materialize lịch hai lần chỉ tạo một job.
-- Chạm giới hạn lượt/ngày hoặc dung lượng storage thì không nhận thêm job.
-- Python unittest: 9/9 test đạt, gồm `/tick` yêu cầu secret, `/healthz` không lộ credential, key Supabase mới không bị dùng như JWT và phản hồi commit mất không làm xóa video đã lưu. Test mở HTTP localhost thật.
-- `scripts/smoke_render.py`: dựng MP4 15 giây, 360×640, chữ tiếng Việt, H.264/AAC; file được giải mã toàn bộ thành công bằng FFmpeg. Kích thước lượt kiểm tra: 90.698 byte.
-- `npm install` báo không phát hiện vulnerability tại thời điểm cài dependency.
-- Bản build production phục vụ ở localhost trả HTTP 200; file `_headers` bảo mật được copy vào `dist`. Header phải được kiểm tra lại trên Pages vì Vite preview không áp dụng `_headers`.
-- Đã xem một frame lấy từ MP4: chữ tiếng Việt có dấu hiển thị đúng, nội dung nằm trong vùng an toàn.
+## Toàn luồng trên cloud
 
-## Đã chạy trên GitHub Actions
+Chạy `scripts/smoke_cloud.py --run` lúc **15:11–15:16 ngày 05/12/2026, giờ Việt Nam** (08:11–08:16 UTC). Báo cáo `artifacts/cloud-smoke-report.json` có `passed=true`, `cleanup_complete=true`, không có lỗi dọn dữ liệu.
 
-[Lượt CI 47030808166](https://github.com/thang100104/tiktok-content-studio-v3/actions/runs/47030808166) của commit `db6c4ba51e4bd82ed61469c9a83a783056bde71a` kết thúc **success** lúc 10:52 ngày 03/12/2026 (giờ Việt Nam).
+| Kiểm tra | Kết quả |
+|---|---|
+| Hai user tạm bằng Admin API, đăng nhập mật khẩu qua publishable key | Đạt; không gửi email hoặc đổi cấu hình xác nhận email |
+| Nhập và đọc 25 tài khoản TikTok | Đạt |
+| Cách ly accounts/workspace giữa hai user | Đạt |
+| User thường không được gọi worker RPC | Đạt |
+| Enqueue qua JWT user, chờ cron; không gọi `/tick` trực tiếp | Đạt |
+| Cron → Gemini → FFmpeg → private Storage → completed | Đạt ngay lượt thử đầu |
+| User sở hữu lấy signed URL và tải video | Đạt |
+| User thứ hai và URL bucket công khai bị từ chối | Đạt |
+| Giải mã toàn bộ MP4 bằng FFmpeg | Đạt; 15 giây, 720×1280, AAC, 308.846 byte |
+| Xóa video, jobs, accounts, workspaces và user của test | Đạt; kiểm tra lại có 0 user/workspace thử còn lại |
 
-- Ubuntu, Node 22, Python 3.12: cài dependency, 7 test PostgreSQL và build frontend đều đạt.
-- Cả 9 test Python đạt.
-- Cài FFmpeg/espeak-ng/DejaVu rồi chạy `python scripts/smoke_render.py --voice`: dựng và giải mã MP4 có giọng đọc tiếng Việt thành công.
-- Đây là kiểm thử trên cloud cho phần mềm và encoder, chưa phải nghiệm thu kết nối Gemini/Supabase/Render sản xuất.
+Job nghiệm thu: `9baaa993-9800-4b22-93ae-0a433027484e`. File tải về `artifacts/cloud-smoke.mp4`; frame trích `artifacts/cloud-frame.png` đã xem, chữ tiếng Việt có dấu đúng và nằm trong vùng an toàn. Các artifact bị Git bỏ qua; không đưa video hoặc thông tin user thử vào repository. Job đã được dọn nên ID này là dấu vết báo cáo, không còn xuất hiện trong hàng đợi.
 
-[Lượt CI 47269605176](https://github.com/thang100104/tiktok-content-studio-v3/actions/runs/47269605176) của commit `eb540458dfae729ab711a5c61e7cfd3088fd2356` ngày 04/12/2026 cũng đã **success**, gồm database tests, build frontend, Python tests và smoke render có giọng đọc.
+## Supabase và scheduler
 
-## Cloudflare Pages đã triển khai
+- Project `qtwgpgmaphiyearlhkbc` đã áp dụng migration `001` và `002`; 8/8 bảng public bật RLS. Bucket `studio-videos` private, chỉ MP4, giới hạn 20 MB/file.
+- `supabase/verify_cloud.sql` đã đạt với hai user/25 kênh: bootstrap idempotent, enqueue RPC, chặn sửa trạng thái/owner/membership và truy cập chéo workspace. Script rollback toàn bộ dữ liệu.
+- Auth Site URL và redirect đúng Pages. Email enabled, autoconfirm false; giữ MFA/rate limit remote. API accounts ẩn danh bị từ chối HTTP 401 / SQL `42501`.
+- Vault có hai mục worker; `anon` và `authenticated` không có SELECT trên `vault.decrypted_secrets`. Giá trị secret không được ghi vào source hoặc báo cáo.
+- Cron `studio-production-5m` duy nhất, active, lịch `*/5 * * * *`. Lần kiểm tra cuối: run 08:20 UTC succeeded, `paused=false`, heartbeat 08:15:46 UTC, `last_error=null`. Không có việc thì cron không ping giữ worker thức.
 
-- Website production: [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/).
-- Bản đầu ngày 03/12: deployment `4d7c4860-ffac-45cb-9dc0-d722fb852cf2`. Bản cập nhật ngày 04/12 dùng [deployment `707a14dc`](https://707a14dc.tiktok-content-studio-v3.pages.dev), branch `main`, source ứng dụng `eb54045`.
-- URL production trả HTTP 200 và đúng tiêu đề `TikTok Content Studio V3`.
-- Đã xác nhận CSP, X-Frame-Options DENY, X-Content-Type-Options nosniff, Referrer-Policy và Permissions-Policy trên phản hồi thật từ Pages.
-- Đã tải JavaScript/CSS từ production và so sánh SHA-256 với `dist`: cả hai khớp hoàn toàn với bản build đã kiểm thử.
-- OAuth chỉ có account/user read và Pages write, không có billing write. Credential được mã hóa với khóa bảo vệ trong macOS Keychain.
-- Bản ngày 04/12 đã build với Supabase publishable key và project URL thật. Tải lại HTML production xác nhận asset mới `index-DiuatUcn.js`; cả JavaScript 496.098 byte và CSS 29.652 byte có SHA-256 khớp với `dist`. Bundle production có khóa publishable, đủ điều kiện bật giao diện đăng nhập.
+## Render và Gemini
 
-## Supabase cloud đã cấu hình ngày 04/12/2026
+- Worker đang chạy: [tiktok-studio-renderer-us](https://dashboard.render.com/web/srv-dc9scltg1s2s739qc8l0), ID `srv-dc9scltg1s2s739qc8l0`, Oregon, Docker, một instance. Render API xác nhận plan `free`, không suspend, autodeploy `no`.
+- URL `https://tiktok-studio-renderer-us.onrender.com/healthz` trả HTTP 200 với status ok/version 3.0.0. Endpoint `/tick` yêu cầu Bearer secret; request thiếu secret đã bị từ chối.
+- Deployment `dep-dc9sd5d9el5s73ff9cng` live, source `3d2f283acdebc437428a4e50e23dc8decb68d3b0`.
+- Người vận hành xác nhận dự án Gemini Free, chưa liên kết billing; `FREE_TIER_CONFIRMED=true`. Gemini text model `gemini-3.5-flash-lite` đã trả kịch bản hợp lệ và được sử dụng trong video cloud. Không gọi model trả phí, Veo, image, grounding hoặc TTS; giọng đọc dùng espeak-ng trong container.
+- Worker cũ `srv-dc94kss9v7es7397m3dg` tại Singapore gặp Gemini HTTP 400/FAILED_PRECONDITION do vị trí IP. Đã suspend worker đó, đổi Vault sang Oregon và chạy lại thành công. Không xóa jobs của người dùng hoặc đổi gói để giải quyết.
+- `render.yaml` đặt Oregon/Free; Render CLI Blueprint validate trả `valid=true`. Chỉ validate, không apply để tạo trùng dịch vụ.
 
-- Đăng nhập Supabase CLI chính thức thành công và dùng project `qtwgpgmaphiyearlhkbc`.
-- Áp dụng `001_studio.sql` và `002_cloud_scheduler.sql` thành công. Truy vấn database xác nhận 8 bảng public và cả 8 bật RLS.
-- `supabase/verify_cloud.sql` chạy thành công trên cloud: hai user tạm, tạo 25 kênh, bootstrap idempotent, tạo hàng đợi qua RPC; chặn tự sửa trạng thái, đọc/ghi chéo workspace và thêm membership để nâng quyền. Kiểm tra bucket riêng tư tối đa 20 MB và quyền gọi RPC cloud. Toàn bộ test được rollback.
-- Auth Site URL và redirect URL trỏ đúng website Pages. `config push` báo chỉ đổi hai trường URL và giữ nguyên 7 trường remote-only, gồm MFA và rate limit.
-- Gọi `/auth/v1/settings` thật bằng publishable key trả HTTP 200: Email enabled, mailer autoconfirm false. Đọc `/rest/v1/accounts` bằng quyền ẩn danh trả HTTP 401 / PostgreSQL `42501`.
-- Khóa publishable đã được cấu hình thành GitHub repository variable; không đưa service role/Gemini key vào repository hoặc frontend.
-- Vault đã có `studio_worker_url` và `studio_worker_secret`. Truy vấn xác nhận có 2 mục, 0 cron sản xuất và cả `anon`/`authenticated` đều không được SELECT `vault.decrypted_secrets`. Chưa áp dụng `enable_cloud.sql` hoặc nghiệm thu scheduler.
+## Kiểm thử phần mềm
 
-## Render Free đã tạo ngày 04/12/2026
+[CI 47497015805](https://github.com/thang100104/tiktok-content-studio-v3/actions/runs/47497015805), commit `3d2f283acdebc437428a4e50e23dc8decb68d3b0`, đã **success**:
 
-- Render CLI được cấp quyền thành công. Worker mới ID `srv-dc94kss9v7es7397m3dg`, tên `tiktok-studio-renderer`, repository đúng project, region Singapore, runtime Docker và API xác nhận plan `free`.
-- URL dịch vụ được cấp: `https://tiktok-studio-renderer.onrender.com`. Chưa coi URL này healthy khi chưa đủ cấu hình.
-- Đã lưu Supabase server credential và `WORKER_SECRET` qua Render API; giữ giá trị trong memory, không ghi ra file, tham số lệnh, log hay repository. SQL Vault được gửi qua stdin.
-- Deploy đầu `dep-dc94kt49v7es7397m4p0` build Docker thành công nhưng `update_failed`: log ứng dụng báo thiếu biến môi trường bắt buộc. Tại lần kiểm tra, chưa có `GEMINI_API_KEY` và `FREE_TIER_CONFIRMED=false`.
-- `scripts/smoke_cloud.py` đã kiểm tra cú pháp và CLI help. Chưa chạy kiểm thử toàn luồng; script cần Gemini, worker healthy và cron. Không coi việc có script là kết quả test đã đạt.
+- 7/7 test PostgreSQL PGlite thực thi migration/RLS, không mock SQL. Bao gồm 25 kênh, cách ly user, chống nâng quyền, khóa lease, retry/quota, complete lặp và lịch theo giờ Việt Nam.
+- TypeScript và Vite build production đạt.
+- 10/10 unittest Python đạt: HTTP auth, hủy tác vụ, không lộ credential, Supabase secret key mới, bảo toàn video khi phản hồi commit mất và lọc lỗi upstream có secret.
+- Ubuntu/Python 3.12/FFmpeg/espeak-ng/DejaVu dựng fixture 15 giây 360×640 có giọng đọc và giải mã toàn bộ thành công. CI chỉ chạy fixture kiểm thử, không lấy jobs sản xuất hoặc giữ Gemini/service role key.
 
-## Các phần cloud còn chờ cấu hình
+## Website và giao diện
 
-- Chưa gọi Gemini thật vì chưa có API key của project Free chưa bật billing.
-- Chưa có bản Render healthy vì còn chờ khóa Gemini Free và xác nhận billing tắt từ người vận hành.
-- Chưa nghiệm thu Supabase Cron/pg_net/Vault, cold start Render, sản xuất khi MacBook tắt, hoặc signed URL bằng tài khoản cloud thật.
-- Chưa kiểm tra tương tác trực quan trong trình duyệt: quyền điều khiển máy tính không được cấp. CSS có breakpoint điện thoại/máy tính, nhưng build thành công không thay thế browser QA.
-- Giọng espeak-ng chưa chạy trên máy Mac hiện tại; phần này đã được kiểm chứng đạt trên CI Linux như ghi ở trên.
-- Chưa có cam kết công suất/SLA trên Free tier. Quản lý 25 kênh đã test không chứng minh có thể sản xuất 25 video mỗi ngày miễn phí.
+- Production: [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/), Direct Upload. Deployment [707a14dc](https://707a14dc.tiktok-content-studio-v3.pages.dev) dùng source frontend `eb54045`; các commit sau chưa thay đổi frontend.
+- HTTP 200, tiêu đề đúng; CSP, X-Frame-Options DENY, nosniff, Referrer-Policy và Permissions-Policy đã kiểm tra trên phản hồi Pages thật.
+- JavaScript `index-DiuatUcn.js` 496.098 byte và CSS 29.652 byte đã so SHA-256 khớp với `dist`. Frontend chỉ chứa Supabase publishable key, không server key/Gemini key.
+- Native Chrome đã kiểm tra trực quan trang tổng quan, chuyển sang Xưởng nội dung và mở/đóng form đăng nhập. Ở responsive viewport 390×844, form đăng nhập, bố cục xưởng và menu bên hiển thị vừa khung; bấm menu và chuyển về Tổng quan hoạt động.
+- Browser QA dùng trạng thái chưa đăng nhập; luồng đăng nhập và dữ liệu thực được kiểm tra qua API trong smoke cloud. Không coi đây là kiểm thử đầy đủ mọi thao tác trong browser. Console có phản hồi 400 của yêu cầu đăng nhập bị từ chối; không dùng phản hồi đó làm bằng chứng đăng nhập thành công.
+- Cloudflare OAuth chỉ account/user read và Pages write, không billing write; credential CLI giữ trong Keychain. Không bật Workers Paid/R2.
 
-Khi Render và Gemini sẵn sàng, thực hiện checklist nghiệm thu toàn luồng trong `docs/DEPLOYMENT.vi.md` và cập nhật báo cáo bằng kết quả thực tế.
+## Phạm vi và giới hạn
+
+- Việc sản xuất và lập lịch đã diễn ra trên cloud. Chưa thực hiện tắt MacBook vật lý; máy phát triển chỉ điều phối kiểm thử và tải/giải mã kết quả.
+- Chưa kiểm tra trên điện thoại thật/Safari hoặc đo cold start sau một khoảng idle 15 phút có kiểm soát. Render Free có thể ngủ, restart hoặc suspend theo quota; không có SLA/cam kết chạy 24/7.
+- Free tier phụ thuộc nhà cung cấp và quota hiện có. Giới hạn mặc định là 20 lượt thử/ngày toàn project, 10/workspace; 25 kênh quản lý không chứng minh 25 video/ngày miễn phí. Giờ Free Render được chia sẻ trong workspace.
+- Không có OAuth/đăng bài TikTok tự động. Người dùng kiểm tra video/caption rồi đăng thủ công.
+- Không kích hoạt dịch vụ trả phí, không thêm thẻ và không bật Cloud Billing. Trạng thái Gemini Free dựa trên xác nhận rõ ràng của người vận hành; ứng dụng không có quyền tự kiểm toán billing Google.

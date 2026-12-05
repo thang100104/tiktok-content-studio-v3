@@ -4,7 +4,7 @@ Không đăng ký trial yêu cầu thẻ, không thêm phương thức thanh to�
 
 ## 1. Supabase project qtwgpgmaphiyearlhkbc
 
-**Đã thực hiện ngày 04/12/2026:** áp dụng migration `001` và `002`, bật RLS cả 8 bảng, cấu hình Auth về URL Pages, giữ xác nhận email. Script `supabase/verify_cloud.sql` đã đạt trên database cloud bằng transaction rollback. Không chạy lại migration `001` trên project này. Vault đã có cấu hình worker; cron sản xuất chưa bật vì còn chờ khóa Gemini.
+**Project hiện đã cấu hình và nghiệm thu ngày 05/12/2026:** migration `001` và `002`, RLS cả 8 bảng, Auth về URL Pages và xác nhận email đã bật. Vault trỏ tới worker Oregon, cron `studio-production-5m` đang active. Kiểm thử tạo video thật từ cron đến Gemini/FFmpeg/Storage đã đạt; hai user thử và dữ liệu của họ đã được dọn sạch. Không chạy lại migration `001` trên project này. Các bước dưới đây dành cho kiểm tra cấu hình hoặc triển khai một project mới.
 
 Mở [project Supabase](https://supabase.com/dashboard/project/qtwgpgmaphiyearlhkbc). Kiểm tra organization đang ở Free plan.
 
@@ -39,15 +39,19 @@ Cấu hình `supabase/config.toml` chỉ khai báo URL Auth và yêu cầu xác 
 
 Trong [Google AI Studio](https://aistudio.google.com/api-keys), tạo API key của project **Free, không liên kết Cloud Billing**. Kiểm tra [pricing](https://ai.google.dev/gemini-api/docs/pricing) và [hạn mức hiện có](https://ai.google.dev/gemini-api/docs/rate-limits) trên chính tài khoản đó.
 
+Project hiện tại: người vận hành đã xác nhận Free và chưa liên kết billing. Khóa đã được lưu ở Render Environment; `FREE_TIER_CONFIRMED=true`. Gọi Gemini thật từ worker Oregon đã thành công. Không cần gửi lại khóa vào chat.
+
 Model mặc định: `gemini-3.5-flash-lite`. Worker cũng chấp nhận `gemini-3.1-flash-lite` sau khi bạn kiểm tra model còn khả dụng trên Free tier. Không tự chuyển model khi hết quota. Nếu model ngừng hoạt động, cập nhật allowlist trong `worker/api.py` sau khi kiểm tra lại giá; không bỏ chốt bảo vệ để dùng model tùy ý.
 
 Worker chỉ dùng API tạo văn bản JSON, không tools/grounding/Veo/image/TTS. Nội dung Free tier có thể được dùng để cải thiện sản phẩm Google; không gửi dữ liệu nhạy cảm hoặc tài liệu chưa được phép chia sẻ.
 
 ## 3. Render Free — Python/FFmpeg
 
-**Dịch vụ đã tạo:** [tiktok-studio-renderer](https://dashboard.render.com/web/srv-dc94kss9v7es7397m3dg), ID `srv-dc94kss9v7es7397m3dg`, URL `https://tiktok-studio-renderer.onrender.com`, Docker, Singapore, plan Free, autodeploy off. Không tạo thêm dịch vụ trùng tên. Supabase server key và worker secret đã được lưu vào Environment. Còn cần `GEMINI_API_KEY` và xác nhận `FREE_TIER_CONFIRMED=true`; sau đó deploy lại và nghiệm thu. Image Docker đầu đã build thành công; lần khởi động đầu dừng do chưa đủ biến bắt buộc.
+**Dịch vụ đang hoạt động:** [tiktok-studio-renderer-us](https://dashboard.render.com/web/srv-dc9scltg1s2s739qc8l0), ID `srv-dc9scltg1s2s739qc8l0`, URL `https://tiktok-studio-renderer-us.onrender.com`, Docker, Oregon (US), plan Free, một instance, autodeploy off. Đã đủ biến môi trường, `/healthz` trả 200 và đã dựng video thật. Không tạo thêm dịch vụ cho project đang chạy.
 
-Mở [Render Dashboard](https://dashboard.render.com/), dùng tài khoản hiện có. Tạo **Web Service**, kết nối repository `thang100104/tiktok-content-studio-v3`, chọn runtime Docker, Dockerfile ở gốc. Chọn **Free**. Không chọn Background Worker hoặc Cron Job. Không tạo database Render; dữ liệu nằm trong Supabase.
+Worker cũ `srv-dc94kss9v7es7397m3dg` ở Singapore đã **suspend** sau khi Gemini từ chối vị trí IP của worker đó. Vault chỉ gọi worker Oregon. `render.yaml` đã đặt tên/region Oregon và vẫn giữ `plan: free`; đây là cấu hình tham khảo cho triển khai mới, không cần Apply Blueprint lên tài khoản hiện tại.
+
+Khi triển khai mới: mở [Render Dashboard](https://dashboard.render.com/), dùng tài khoản hiện có. Tạo **Web Service**, kết nối repository `thang100104/tiktok-content-studio-v3`, chọn runtime Docker, Dockerfile ở gốc, region Oregon. Chọn **Free**. Không chọn Background Worker hoặc Cron Job. Không tạo database Render; dữ liệu nằm trong Supabase.
 
 Bạn có thể dùng Blueprint `render.yaml` nếu Render cho tạo mà không yêu cầu thẻ; nếu yêu cầu thẻ thì dừng Blueprint và dùng Web Service thủ công chỉ khi luồng đó vẫn miễn phí.
 
@@ -70,16 +74,16 @@ Deploy, chờ `/healthz` trả `{"status":"ok","version":"3.0.0"}`. Nếu chưa 
 
 ## 4. Supabase Vault và lịch cloud
 
-Hai mục Vault bên dưới đã được tạo cho project này. Kiểm tra quyền đã đạt: role `anon` và `authenticated` không có quyền SELECT trên `vault.decrypted_secrets`. Cron sản xuất hiện có 0 job; không bật trước khi worker và Gemini sẵn sàng.
+Hai mục Vault bên dưới đã được tạo cho project này. Role `anon` và `authenticated` không có quyền SELECT trên `vault.decrypted_secrets`. Hiện có đúng một cron `studio-production-5m`, active, lịch `*/5 * * * *`; worker không bị pause, heartbeat thành công và không có lỗi cuối. Không cần tạo thêm cron.
 
 Supabase Database → Vault, thêm hai secret qua Dashboard:
 
 | Tên | Giá trị |
 |---|---|
-| `studio_worker_url` | `https://TEN-DICH-VU.onrender.com/tick` |
+| `studio_worker_url` | `https://tiktok-studio-renderer-us.onrender.com/tick` |
 | `studio_worker_secret` | Trùng chính xác `WORKER_SECRET` trên Render |
 
-Sau đó chạy `supabase/enable_cloud.sql` trong SQL Editor. SQL chỉ chứa tên secret, không chứa giá trị khóa.
+Khi cấu hình lần đầu hoặc bật lại cron đã dừng, chạy `supabase/enable_cloud.sql` trong SQL Editor. SQL chỉ chứa tên secret, không chứa giá trị khóa.
 
 ```sql
 select jobname, schedule, active from cron.job where jobname='studio-production-5m';
@@ -90,7 +94,9 @@ Lịch chạy trong Postgres cloud, tiếp tục hoạt động khi máy cá nh�
 
 ## 5. Cloudflare Pages Free
 
-Cách ưu tiên: Cloudflare Dashboard → Workers & Pages → Create → **Pages** → Connect to Git, chọn repository đã có. Nếu cấp quyền GitHub lần đầu, chỉ cho phép repository này. Chọn Free plan; không bật Workers Paid hoặc R2 (không cần R2).
+**Website hiện tại đã chạy:** [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/), kiểu Direct Upload, đã build bằng Supabase URL/publishable key thật. Không cần tạo project Pages mới. Đổi frontend thì build và deploy lại bằng Wrangler như bên dưới.
+
+Với project mới muốn Git integration: Cloudflare Dashboard → Workers & Pages → Create → **Pages** → Connect to Git, chọn repository đã có. Nếu cấp quyền GitHub lần đầu, chỉ cho phép repository này. Chọn Free plan; không bật Workers Paid hoặc R2 (không cần R2).
 
 - Production branch: `main`.
 - Framework preset: Vite hoặc None.
@@ -123,6 +129,12 @@ Workflow `pages.yml` là lựa chọn khác cho Direct Upload, mặc định b�
 
 ## 6. Nghiệm thu thật trên cloud
 
+**Đã đạt:** kiểm thử cloud ngày 05/12 tạo hai user tạm, đăng nhập bằng mật khẩu, nhập 25 kênh, enqueue một video và chờ cron thực xử lý. Gemini → FFmpeg → Storage hoàn thành ngay lượt thử đầu; MP4 15 giây 720×1280/AAC được tải và giải mã toàn bộ. User thứ hai và truy cập công khai không xem được video. Test đã xóa toàn bộ dữ liệu thử. Xem [bằng chứng và giới hạn kiểm chứng](VALIDATION.vi.md).
+
+Để sử dụng bằng tài khoản của bạn, mở website → Đăng nhập → Đăng ký, xác nhận email rồi đăng nhập. Workspace riêng được tạo tự động. Thêm kênh của bạn, nhập chủ đề và chọn một kênh để tạo video đầu tiên. Nếu email không tới, xem lưu ý SMTP ở bước 1; không gửi mật khẩu/khóa vào chat.
+
+Checklist kiểm tra lại sau khi thay đổi cấu hình:
+
 1. Đăng nhập website, thêm 25 kênh và kiểm tra tìm kiếm/tạm dừng.
 2. Tạo **một** video 15 giây trước. Theo dõi queued → generating → rendering → uploading → completed. Tối đa khoảng 5 phút chờ cron, thêm cold start và thời gian dựng.
 3. Phát video trong kho, tải MP4, kiểm tra tiếng Việt/giọng/caption. Đăng TikTok thủ công sau khi xem lại.
@@ -130,4 +142,4 @@ Workflow `pages.yml` là lựa chọn khác cho Direct Upload, mặc định b�
 5. Dùng tài khoản Supabase thứ hai kiểm tra không nhìn thấy kênh/job/video của tài khoản thứ nhất.
 6. Kiểm tra Supabase/Render/Gemini vẫn ở Free, không có phương thức thanh toán; xem quota trên Dashboard của từng dịch vụ.
 
-Nếu cloud chưa được cấu hình, không thể khẳng định các bước nghiệm thu này đã đạt chỉ dựa trên test local.
+Lượt nghiệm thu tự động đã chạy toàn bộ khâu sản xuất trên cloud; máy phát triển chỉ gửi tác vụ và tải kết quả để kiểm tra. Chưa thực hiện việc tắt MacBook vật lý hoặc kiểm tra trên điện thoại thật/Safari. Các bước đó là kiểm tra bổ sung của người vận hành, không phải điều kiện để cron tiếp tục chạy trên cloud.

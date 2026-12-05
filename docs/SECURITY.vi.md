@@ -38,6 +38,8 @@ Không ghi header, URL upstream, payload hay exception tùy ý vào log/error ng
 
 Pages có CSP chỉ cho kết nối tới Supabase project đích, chặn iframe nhúng website và không chạy script bên ngoài. Nếu đổi project, cập nhật `public/_headers` cùng biến môi trường.
 
+Lỗi cloud chỉ hiển thị giai đoạn xử lý, tên dịch vụ, mã HTTP và phân loại từ allowlist cố định. Không chuyển tiếp thông báo upstream tùy ý; regression test xác nhận response chứa secret không bị phản chiếu ra lỗi người dùng. Credential từng được chia sẻ trong chat nên được người vận hành thay mới trong Dashboard dịch vụ và Render Environment; không đăng khóa mới vào chat hoặc repository.
+
 ## Giới hạn kiểm chứng
 
-Test local dùng PostgreSQL PGlite để thực thi RLS thật trên bảng và kiểm tra storage policy. Extension pg_cron/pg_net/Vault do Supabase quản lý phải được nghiệm thu trên project cloud. Service role vẫn là credential quyền rộng của Supabase; nếu bị lộ, thu hồi/rotate theo Dashboard rồi cập nhật Render Secrets. Giữ tài khoản Render và Supabase chỉ cho người vận hành được phép.
+Test local dùng PostgreSQL PGlite để thực thi RLS thật trên bảng và kiểm tra storage policy. Ngày 05/12/2026 đã nghiệm thu thêm trên Supabase cloud: hai user thật tạm thời, 25 kênh, chặn worker RPC của user, private signed URL, chặn đọc storage chéo user, cron/pg_net/Vault và video từ worker Oregon. Dữ liệu thử đã dọn sạch. Service role vẫn là credential quyền rộng của Supabase; nếu bị lộ, thu hồi/rotate theo Dashboard rồi cập nhật Render Secrets. Giữ tài khoản Render và Supabase chỉ cho người vận hành được phép.

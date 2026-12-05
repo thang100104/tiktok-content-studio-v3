@@ -1,8 +1,8 @@
 # TikTok Content Studio V3 — Cloud Automation
 
-Ứng dụng tiếng Việt dùng dữ liệu thật: React/TypeScript trên Cloudflare Pages, Supabase Auth/Postgres/Storage, Gemini tạo kịch bản và Python/FFmpeg dựng MP4 trên Render Free. Chạy được khi MacBook tắt sau khi cấu hình cloud.
+Ứng dụng tiếng Việt dùng dữ liệu thật: React/TypeScript trên Cloudflare Pages, Supabase Auth/Postgres/Storage, Gemini tạo kịch bản và Python/FFmpeg dựng MP4 trên Render Free. Lịch và sản xuất chạy trên cloud, không phụ thuộc MacBook.
 
-Website đã xuất bản và kết nối Supabase: [TikTok Content Studio V3](https://tiktok-content-studio-v3.pages.dev/). Database, RLS và URL xác thực đã cấu hình; kiểm tra cách ly hai người dùng và quản lý 25 kênh trên database cloud đã đạt. Worker Docker đã tạo ở Render Free và cấu hình Supabase/Vault; còn chờ khóa Gemini Free, nên cron sản xuất chưa bật và chưa nghiệm thu tạo video tự động toàn luồng.
+**Đã triển khai và nghiệm thu toàn luồng ngày 05/12/2026:** [mở TikTok Content Studio V3](https://tiktok-content-studio-v3.pages.dev/). Supabase Auth/RLS, kho riêng tư, Vault và cron mỗi 5 phút đã hoạt động. Worker [Render Free tại Oregon](https://dashboard.render.com/web/srv-dc9scltg1s2s739qc8l0) đã nhận việc từ cron, gọi Gemini và dựng thành công MP4 15 giây, 720×1280, có âm thanh. Kiểm thử đăng nhập, nhập 25 kênh, cách ly hai người dùng, signed URL và giải mã toàn bộ video đều đạt; dữ liệu thử đã dọn sạch. Đã kiểm tra giao diện Chrome trên máy tính và khung điện thoại 390×844.
 
 **Không cần thẻ và không tự kích hoạt dịch vụ trả phí.** Đây là cấu hình có hạn mức cho cá nhân; không có cam kết chạy 24/7 hoặc sản xuất không giới hạn cho 20+ kênh. Worker mặc định chỉ cho phép 20 **lượt thử** mỗi ngày trên toàn dự án, mỗi workspace 10 lượt, một video tại một thời điểm.
 
@@ -79,6 +79,8 @@ CI dựng một video fixture ngắn để kiểm thử encoder. CI không nhậ
 `python scripts/smoke_cloud.py --run` là kiểm thử cloud riêng, chỉ chạy sau khi Gemini Free được xác nhận, worker healthy và cron được bật. Cần biến môi trường `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PUBLISHABLE_KEY` và FFmpeg. Script tạo hai user tạm qua Admin API, không gửi email hay tắt xác nhận email toàn hệ thống; nhập 25 kênh, chờ cron sản xuất một video 15 giây, kiểm tra private signed URL và giải mã MP4. Sau đó xóa dữ liệu/user thử, giữ video và báo cáo trong `artifacts/` bị Git bỏ qua. Không chạy script này trong workflow sản xuất hoặc in credential ra terminal.
 
 ## Triển khai và bảo mật
+
+Lượt cloud đã đạt lúc 15:11–15:16 ngày 05/12/2026 (giờ Việt Nam), video 308.846 byte. Kết quả chi tiết và phạm vi chưa kiểm chứng nằm trong báo cáo nghiệm thu bên dưới.
 
 Xem [hướng dẫn triển khai từng bước](docs/DEPLOYMENT.vi.md), [thiết kế bảo mật](docs/SECURITY.vi.md), [vận hành và hạn mức](docs/OPERATIONS.vi.md) và [kết quả kiểm thử](docs/VALIDATION.vi.md).
 
