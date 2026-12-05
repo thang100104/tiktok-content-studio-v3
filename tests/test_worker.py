@@ -1,4 +1,5 @@
 import json
+from io import BytesIO
 import os
 from pathlib import Path
 import tempfile
@@ -7,6 +8,7 @@ import unittest
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from worker.api import ServiceError, generate_script, validate_script, request
 from worker.runner import process_one
@@ -32,6 +34,20 @@ class FakeDB:
     def remove(self,path):self.removed.append(path)
 
 class WorkerTests(unittest.TestCase):
+    def test_upstream_diagnostics_identify_service_without_echoing_private_response(self):
+        for message in ['User location is not supported. PRIVATE_TEST_SECRET',
+                        'Private request content PRIVATE_TEST_SECRET']:
+            body=json.dumps({'error':{'status':'INVALID_ARGUMENT','message':message}}).encode()
+            failure=HTTPError('https://generativelanguage.googleapis.com/v1beta/models/test',400,'Bad request',{},BytesIO(body))
+            with patch('worker.api.urlopen',side_effect=failure):
+                with self.assertRaises(ServiceError) as result:
+                    request(failure.url,key='PRIVATE_TEST_SECRET',payload={})
+            self.assertIn('Gemini',str(result.exception))
+            self.assertIn('INVALID_ARGUMENT',str(result.exception))
+            self.assertNotIn('PRIVATE_TEST_SECRET',str(result.exception))
+            self.assertNotIn('Private request content',str(result.exception))
+            self.assertFalse(result.exception.retryable)
+
     def test_rejects_malformed_gemini_script(self):
         self.assertEqual(validate_script(SCRIPT),SCRIPT)
         for bad in [None,{},dict(SCRIPT,scenes=[]),dict(SCRIPT,title='x'*101)]:

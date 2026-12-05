@@ -122,7 +122,7 @@ def main():
         print('Real 15-second job queued; waiting for cloud cron (no direct worker tick).', flush=True)
         deadline, last_status, last_log = time.monotonic() + args.wait_seconds, None, 0
         while time.monotonic() < deadline:
-            job = a.call(f'/rest/v1/jobs?id=eq.{job_id}&select=status,attempts')[0]
+            job = a.call(f'/rest/v1/jobs?id=eq.{job_id}&select=status,attempts,error')[0]
             now = time.monotonic()
             if job['status'] != last_status or now - last_log >= 30:
                 print(json.dumps({'status': job['status'], 'attempts': job['attempts']}), flush=True)
@@ -130,7 +130,8 @@ def main():
             if job['status'] == 'completed':
                 break
             if job['status'] in ('failed', 'cancelled'):
-                raise CloudError('Cloud job failed; review sanitized worker error in Studio')
+                report['worker_error'] = job.get('error')
+                raise CloudError('Cloud job failed: ' + (job.get('error') or job['status']))
             time.sleep(10)
         else:
             raise CloudError('Timed out waiting for cloud production')

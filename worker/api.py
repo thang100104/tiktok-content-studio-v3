@@ -15,7 +15,9 @@ class ServiceError(Exception):
 def request(url, *, key, method='POST', payload=None, raw=None, content_type='application/json', timeout=60):
     body = raw if raw is not None else (json.dumps(payload).encode() if payload is not None else None)
     headers = {'Content-Type': content_type}
-    if 'generativelanguage.googleapis.com/' in url:
+    gemini = url.startswith('https://generativelanguage.googleapis.com/')
+    service = 'Gemini' if gemini else 'Supabase'
+    if gemini:
         headers['x-goog-api-key'] = key
     else:
         headers['apikey'] = key
@@ -28,10 +30,32 @@ def request(url, *, key, method='POST', payload=None, raw=None, content_type='ap
     except HTTPError as exc:
         code = exc.code
         if code == 429:
-            raise ServiceError('Đã chạm hạn mức API miễn phí; chờ thử lại.') from None
-        raise ServiceError(f'Dịch vụ trả mã HTTP {code}. Kiểm tra cấu hình trong trang quản trị.', code >= 500 or code == 408) from None
+            raise ServiceError(f'{service}: đã chạm hạn mức API miễn phí; chờ thử lại.') from None
+        # Classify fixed upstream conditions; never expose an arbitrary response body.
+        detail = 'Kiểm tra cấu hình trong trang quản trị.'
+        status = ''
+        try:
+            data = json.loads(exc.read(16384))
+            error = data.get('error', data)
+            if isinstance(error, dict):
+                value = error.get('status') if gemini else error.get('code')
+                if value in {'INVALID_ARGUMENT', 'PERMISSION_DENIED', 'FAILED_PRECONDITION',
+                             'UNAUTHENTICATED', 'NOT_FOUND', 'UNAVAILABLE', 'INTERNAL',
+                             '42501', '23503', '23505', '22P02', '42703', '42883', '42P01',
+                             'PGRST202', 'PGRST204'}:
+                    status = f' ({value})'
+                message = str(error.get('message', '')).lower()
+                if gemini and 'location' in message and 'not supported' in message:
+                    detail = 'Gemini chưa hỗ trợ vị trí IP của worker. Kiểm tra khu vực dịch vụ; giữ billing tắt.'
+                elif gemini and 'billing' in message:
+                    detail = 'Project chưa dùng được Free theo cấu hình hiện tại. Giữ billing tắt và kiểm tra điều kiện Free.'
+                elif gemini and 'api key' in message and any(word in message for word in ('not valid', 'invalid', 'expired')):
+                    detail = 'Khóa Gemini không hợp lệ hoặc hết hạn.'
+        except (ValueError, TypeError, AttributeError, OSError):
+            pass
+        raise ServiceError(f'{service} trả HTTP {code}{status}. {detail}', code >= 500 or code == 408) from None
     except (URLError, TimeoutError, OSError):
-        raise ServiceError('Không kết nối được dịch vụ cloud; sẽ thử lại.') from None
+        raise ServiceError(f'Không kết nối được {service}; sẽ thử lại.') from None
 
 
 class Supabase:

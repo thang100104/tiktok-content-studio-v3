@@ -15,6 +15,7 @@ def process_one(db=None):
     uploaded_path = None
     completed = False
     completion_attempted = False
+    phase = 'Viết kịch bản'
 
     def progress(state, detail, content=None):
         if not db.rpc('worker_progress',j=job_id,token=token,state=state,detail=detail,content=content):
@@ -22,14 +23,19 @@ def process_one(db=None):
 
     try:
         script=validate_script(job['script']) if job.get('script') else generate_script(job)
+        phase = 'Lưu kịch bản'
         progress('rendering','Đã viết xong kịch bản',script)
+        phase = 'Dựng video'
         with tempfile.TemporaryDirectory(prefix='studio-') as directory:
             result=render_video(script,job['duration'],job['voice'],directory,progress)
+            phase = 'Chuẩn bị lưu video'
             progress('uploading','Đang lưu video vào kho riêng tư')
             path=f"{job['workspace_id']}/{job_id}/{token}.mp4"
+            phase = 'Tải MP4 lên kho'
             db.upload(path,result.read_bytes())
             uploaded_path=path
             completion_attempted=True
+            phase = 'Hoàn tất tác vụ'
             completed=db.rpc('complete_job',j=job_id,token=token,object_path=path,
                              file_bytes=result.stat().st_size,actual_duration=job['duration'])
             if not completed:
@@ -47,6 +53,7 @@ def process_one(db=None):
                 return True
         # Never include arbitrary exception text: upstream errors may contain secrets.
         reason=str(exc) if isinstance(exc,ServiceError) else 'Worker gặp lỗi nội bộ. Kiểm tra cấu hình và thử lại.'
+        reason=f'{phase}: {reason}'
         try:
             db.rpc('fail_job',j=job_id,token=token,reason=reason,retryable=getattr(exc,'retryable',True))
         except Exception:
