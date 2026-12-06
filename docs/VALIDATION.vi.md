@@ -49,7 +49,7 @@ Job nghiệm thu: `9baaa993-9800-4b22-93ae-0a433027484e`. File tải về `artif
 
 ## Website và giao diện
 
-- Production: [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/), Direct Upload. Deployment [707a14dc](https://707a14dc.tiktok-content-studio-v3.pages.dev) dùng source frontend `eb54045`; các commit sau chưa thay đổi frontend.
+- Production: [tiktok-content-studio-v3.pages.dev](https://tiktok-content-studio-v3.pages.dev/), Direct Upload. Bản nghiệm thu 05/12: deployment [707a14dc](https://707a14dc.tiktok-content-studio-v3.pages.dev) dùng source frontend `eb54045`. Cập nhật Auth ngày 06/12 được ghi riêng bên dưới.
 - HTTP 200, tiêu đề đúng; CSP, X-Frame-Options DENY, nosniff, Referrer-Policy và Permissions-Policy đã kiểm tra trên phản hồi Pages thật.
 - JavaScript `index-DiuatUcn.js` 496.098 byte và CSS 29.652 byte đã so SHA-256 khớp với `dist`. Frontend chỉ chứa Supabase publishable key, không server key/Gemini key.
 - Native Chrome đã kiểm tra trực quan trang tổng quan, chuyển sang Xưởng nội dung và mở/đóng form đăng nhập. Ở responsive viewport 390×844, form đăng nhập, bố cục xưởng và menu bên hiển thị vừa khung; bấm menu và chuyển về Tổng quan hoạt động.
@@ -63,3 +63,12 @@ Job nghiệm thu: `9baaa993-9800-4b22-93ae-0a433027484e`. File tải về `artif
 - Free tier phụ thuộc nhà cung cấp và quota hiện có. Giới hạn mặc định là 20 lượt thử/ngày toàn project, 10/workspace; 25 kênh quản lý không chứng minh 25 video/ngày miễn phí. Giờ Free Render được chia sẻ trong workspace.
 - Không có OAuth/đăng bài TikTok tự động. Người dùng kiểm tra video/caption rồi đăng thủ công.
 - Không kích hoạt dịch vụ trả phí, không thêm thẻ và không bật Cloud Billing. Trạng thái Gemini Free dựa trên xác nhận rõ ràng của người vận hành; ứng dụng không có quyền tự kiểm toán billing Google.
+
+## Cập nhật đăng nhập ngày 06/12/2026
+
+- Sửa luồng signup không có session: giữ form và hướng dẫn xác nhận email, không báo đã đăng nhập. Phân biệt `invalid_credentials` và `email_not_confirmed` bằng thông báo tiếng Việt.
+- Thêm gửi lại xác nhận, yêu cầu email khôi phục, form đặt mật khẩu mới sau callback hợp lệ; hỗ trợ email có khoảng trắng ở hai đầu và mật khẩu đăng nhập ngắn hơn 8 ký tự đã tồn tại trong Supabase. Đăng ký/mật khẩu mới vẫn yêu cầu ít nhất 8 ký tự.
+- `npm run check`: 14/14 test đạt (7 database, 7 Auth), TypeScript/Vite production build đạt. Test Auth chạy mã TypeScript thực, kiểm tra đúng API gửi lại/khôi phục, giữ mã lỗi, không coi signup chưa có session là login, chặn đổi mật khẩu khi thiếu phiên hoặc nhập lệch và không phản chiếu secret từ callback.
+- Đã áp dụng đúng hai redirect local `http://localhost:5173/` và `http://127.0.0.1:5173/` trên Supabase. CLI xác nhận giữ nguyên 7 trường remote-only, gồm MFA và rate limit; xác nhận email vẫn bật.
+- HTTP local phục vụ đúng source Auth mới. Native Chrome quan sát được form giữ hướng dẫn sau đăng ký, các nút khôi phục/gửi lại và bộ đếm chờ gửi email. Không thao tác mật khẩu của người dùng.
+- Kiểm thử này chưa chứng minh email khôi phục đã tới hộp thư hoặc tài khoản thực đã đăng nhập thành công. Người dùng phải mở thư mới nhất, tự xác nhận email/đặt mật khẩu. Không tự xác nhận user qua Admin API hoặc tắt bảo vệ email để bỏ qua bước này.

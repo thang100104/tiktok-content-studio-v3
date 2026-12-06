@@ -8,7 +8,7 @@
 
 ## Chức năng đã triển khai
 
-- Supabase Email Auth; tự tạo workspace riêng sau đăng nhập.
+- Supabase Email Auth; tự tạo workspace riêng sau đăng nhập; gửi lại xác nhận email và khôi phục mật khẩu bằng liên kết có thời hạn.
 - Nhập hàng loạt tối đa 100 tên kênh mỗi lần; quản lý trên 20 kênh, tìm kiếm và tạm dừng từng kênh.
 - Gửi sản xuất nhiều kênh: chủ đề, phong cách, video 15/30/45/60 giây, giọng đọc tiếng Việt offline tùy chọn.
 - Lịch mỗi ngày theo Asia/Ho_Chi_Minh; Supabase Cron mỗi 5 phút chỉ gọi worker khi thực sự có việc đến hạn.

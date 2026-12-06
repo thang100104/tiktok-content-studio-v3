@@ -12,7 +12,7 @@ Mở [project Supabase](https://supabase.com/dashboard/project/qtwgpgmaphiyearlh
 2. Chạy `supabase/migrations/002_cloud_scheduler.sql`. Bước này tạo extension và hàm; chưa bật lịch chạy tự động.
 3. Authentication → Providers → Email: bật đăng nhập Email và xác nhận email. Không tắt xác nhận email trên triển khai công khai.
 4. Project Settings → API Keys: lấy **publishable key** (`sb_publishable_...`) hoặc legacy anon JWT cho website. Lấy service role/secret key riêng để cấu hình worker. Tuyệt đối không đặt service role key vào `VITE_*`.
-5. Sau khi có URL Cloudflare Pages, Authentication → URL Configuration: đặt Site URL và Redirect URL chính xác bằng URL website. Chỉ thêm URL preview bạn dùng, tránh wildcard rộng.
+5. Sau khi có URL Cloudflare Pages, Authentication → URL Configuration: đặt Site URL và Redirect URL chính xác bằng URL website. Project hiện cho phép thêm `http://localhost:5173/` và `http://127.0.0.1:5173/` để xác nhận/khôi phục quay lại môi trường phát triển. Chỉ thêm URL preview bạn dùng, tránh wildcard rộng.
 6. Tạo tài khoản quản trị đầu tiên qua giao diện đăng ký, xác nhận email và đăng nhập. Với studio riêng, sau đó tắt “Allow new users to sign up” trong Supabase. Người dùng mới nếu cần được tạo/mời trong Supabase Dashboard. Mỗi người dùng hiện có workspace riêng; chưa có giao diện mời thành viên vào chung workspace.
 
 SMTP mặc định của Supabase có giới hạn và có thể chỉ gửi đến thành viên organization. Nếu đăng ký không nhận email, dùng Supabase Authentication → Add user để tạo tài khoản theo quy trình của Supabase; không tắt bảo vệ chỉ để bỏ qua lỗi gửi mail. SMTP riêng chỉ cấu hình khi có nguồn miễn phí phù hợp, không tự đăng ký dịch vụ trả phí.
@@ -132,6 +132,10 @@ Workflow `pages.yml` là lựa chọn khác cho Direct Upload, mặc định b�
 **Đã đạt:** kiểm thử cloud ngày 05/12 tạo hai user tạm, đăng nhập bằng mật khẩu, nhập 25 kênh, enqueue một video và chờ cron thực xử lý. Gemini → FFmpeg → Storage hoàn thành ngay lượt thử đầu; MP4 15 giây 720×1280/AAC được tải và giải mã toàn bộ. User thứ hai và truy cập công khai không xem được video. Test đã xóa toàn bộ dữ liệu thử. Xem [bằng chứng và giới hạn kiểm chứng](VALIDATION.vi.md).
 
 Để sử dụng bằng tài khoản của bạn, mở website → Đăng nhập → Đăng ký, xác nhận email rồi đăng nhập. Workspace riêng được tạo tự động. Thêm kênh của bạn, nhập chủ đề và chọn một kênh để tạo video đầu tiên. Nếu email không tới, xem lưu ý SMTP ở bước 1; không gửi mật khẩu/khóa vào chat.
+
+Nếu gặp `Invalid login credentials`, kiểm tra email đã đăng ký và mật khẩu; lỗi này không khẳng định tài khoản đã tồn tại hay đã xác nhận. Chọn **Quên mật khẩu?** để nhận liên kết khôi phục và tự đặt mật khẩu mới. Nếu báo chưa xác nhận email, chọn **Gửi lại email xác nhận**, kiểm tra Hộp thư đến/Spam/Quảng cáo và dùng thư mới nhất. Bản cập nhật ngày 06/12 giữ hướng dẫn trên form sau đăng ký, phân biệt lỗi bằng tiếng Việt và giới hạn gửi lại trong 60 giây. Máy chủ vẫn áp dụng hạn mức email riêng; không coi phản hồi tiếp nhận là bảo đảm thư đã tới.
+
+Liên kết khôi phục hợp lệ mở form **Đặt mật khẩu mới**; form kiểm tra phiên Supabase thật trước khi cập nhật. Người dùng tự nhập mật khẩu mới và xác nhận; không chia sẻ mật khẩu hoặc URL email có token cho người khác. Liên kết hết hạn/đã dùng sẽ hiển thị hướng dẫn yêu cầu thư mới.
 
 Checklist kiểm tra lại sau khi thay đổi cấu hình:
 

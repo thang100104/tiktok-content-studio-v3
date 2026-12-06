@@ -8,6 +8,14 @@ import {
 } from "react";
 import type { User } from "@supabase/supabase-js";
 import {
+  authCallback,
+  authIssue,
+  saveRecoveredPassword,
+  sendAuthEmail,
+  submitCredentials,
+  type AuthMode,
+} from "./auth";
+import {
   Activity,
   ArrowUpRight,
   CalendarDays,
@@ -67,6 +75,7 @@ const navigation = [
   { id: "queue", label: "Hàng đợi", icon: ListVideo },
   { id: "settings", label: "Quản trị", icon: Settings2 },
 ];
+const initialAuthCallback = authCallback(window.location.hash);
 function Button({
   children,
   secondary = false,
@@ -149,6 +158,8 @@ export default function App() {
     [notice, setNotice] = useState(""),
     [error, setError] = useState(""),
     [auth, setAuth] = useState(false),
+    [authError, setAuthError] = useState(""),
+    [recovering, setRecovering] = useState(initialAuthCallback.recovery),
     [addAccounts, setAddAccounts] = useState(false),
     [detail, setDetail] = useState<Job | null>(null),
     [preview, setPreview] = useState<{ url: string; video: Video } | null>(
@@ -164,13 +175,23 @@ export default function App() {
 
   useEffect(() => {
     if (!db) return;
+    if (initialAuthCallback.error) {
+      setAuthError(initialAuthCallback.error);
+      setAuth(true);
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
     db.auth.getSession().then(({ data, error }) => {
-      if (error) setError(error.message);
+      if (error) setError(authIssue(error).message);
       setUser(data.session?.user ?? null);
     });
-    const { data } = db.auth.onAuthStateChange((_event, session) =>
-      setUser(session?.user ?? null),
-    );
+    const { data } = db.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+      if (event === "PASSWORD_RECOVERY") {
+        setAuth(false);
+        setRecovering(true);
+      }
+      if (event === "SIGNED_OUT") setRecovering(false);
+    });
     return () => data.subscription.unsubscribe();
   }, []);
   const load = useCallback(
@@ -1369,8 +1390,18 @@ export default function App() {
           <span>VI · GMT+7</span>
         </footer>
       </div>
-      {auth && (
-        <AuthModal onClose={() => setAuth(false)} onSuccess={setNotice} />
+      {auth && !recovering && (
+        <AuthModal
+          initialError={authError}
+          onClose={() => { setAuth(false); setAuthError(""); }}
+          onSuccess={setNotice}
+        />
+      )}
+      {recovering && (
+        <PasswordRecoveryModal
+          onClose={() => setRecovering(false)}
+          onSuccess={setNotice}
+        />
       )}
       {addAccounts && (
         <Modal
@@ -1759,102 +1790,157 @@ function ProductionForm({
 function AuthModal({
   onClose,
   onSuccess,
+  initialError = "",
 }: {
   onClose: () => void;
   onSuccess: (s: string) => void;
+  initialError?: string;
 }) {
-  const [signup, setSignup] = useState(false),
+  const [mode, setMode] = useState<AuthMode>("login"),
+    [email, setEmail] = useState(""),
+    [password, setPassword] = useState(""),
     [waiting, setWaiting] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(initialError),
+    [message, setMessage] = useState(""),
+    [confirmationNeeded, setConfirmationNeeded] = useState(false),
+    [cooldown, setCooldown] = useState(0);
+  const emailInput = useRef<HTMLInputElement>(null);
+  const redirect = window.location.origin + "/";
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = window.setTimeout(() => setCooldown(n => n - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+  function changeMode(next: AuthMode) {
+    setMode(next);
+    setPassword("");
+    setError("");
+    setMessage("");
+  }
+  function showError(value: unknown) {
+    const issue = authIssue(value);
+    setError(issue.message);
+    if (issue.confirmEmail) setConfirmationNeeded(true);
+    if (issue.rateLimited) setCooldown(60);
+  }
+  async function emailRequest(kind: "confirmation" | "recovery") {
+    if (!emailInput.current?.reportValidity() || waiting || cooldown) return;
+    setWaiting(true);
+    setError("");
+    setMessage("");
+    try {
+      await sendAuthEmail(db!.auth, kind, email, redirect);
+      setCooldown(60);
+      setMessage(kind === "confirmation"
+        ? "Yêu cầu gửi lại đã được tiếp nhận. Nếu email đang chờ xác nhận, hãy kiểm tra Hộp thư đến, Spam và Quảng cáo, rồi mở liên kết mới nhất."
+        : "Yêu cầu khôi phục đã được tiếp nhận. Nếu email có tài khoản, hãy mở liên kết trong thư mới nhất để đặt mật khẩu mới. Kiểm tra cả Spam và Quảng cáo.");
+    } catch (value) {
+      showError(value);
+    } finally {
+      setWaiting(false);
+    }
+  }
   return (
     <Modal
-      title={signup ? "Tạo tài khoản Studio" : "Chào mừng trở lại"}
+      title={mode === "signup" ? "Tạo tài khoản Studio" : mode === "recovery" ? "Khôi phục mật khẩu" : "Chào mừng trở lại"}
       onClose={onClose}
     >
       <p className="muted">
-        Đăng nhập bằng Supabase để vào không gian riêng của bạn.
+        {mode === "signup"
+          ? "Dùng email bạn có thể mở. Bạn cần xác nhận email trước khi đăng nhập."
+          : mode === "recovery"
+            ? "Nhập email đã đăng ký để nhận liên kết đặt mật khẩu mới."
+            : "Đăng nhập vào không gian riêng bằng email và mật khẩu đã đăng ký."}
       </p>
       {!configured ? (
-        <div className="note">
-          Cần cấu hình khóa Supabase publishable trong biến môi trường
-          Cloudflare Pages trước. Xem mục Quản trị.
-        </div>
+        <div className="note">Studio chưa được cấu hình kết nối đăng nhập. Hãy liên hệ người quản trị.</div>
       ) : (
-        <form
-          onSubmit={async (e: FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            setWaiting(true);
-            setError("");
-            try {
-              const credentials = {
-                email: String(f.get("email")),
-                password: String(f.get("password")),
-              };
-              if (signup) {
-                const result = ok(
-                  await db!.auth.signUp({
-                    ...credentials,
-                    options: { emailRedirectTo: window.location.origin },
-                  }),
-                );
-                onSuccess(
-                  result.data.session
-                    ? "Đã đăng nhập"
-                    : "Kiểm tra email để xác nhận tài khoản.",
-                );
-              } else ok(await db!.auth.signInWithPassword(credentials));
+        <form onSubmit={async (e: FormEvent<HTMLFormElement>) => {
+          e.preventDefault();
+          if (waiting) return;
+          if (mode === "recovery") { await emailRequest("recovery"); return; }
+          setWaiting(true);
+          setError("");
+          setMessage("");
+          try {
+            const outcome = await submitCredentials(db!.auth, mode, email, password, redirect);
+            if (outcome === "confirm_email") {
+              setPassword("");
+              setMode("login");
+              setConfirmationNeeded(true);
+              setCooldown(60);
+              setMessage("Yêu cầu đăng ký đã được tiếp nhận. Mở email xác nhận của Supabase trước khi đăng nhập. Kiểm tra cả Spam và Quảng cáo. Nếu đã có tài khoản, dùng mật khẩu hiện tại hoặc chọn “Quên mật khẩu?”.");
+            } else {
+              onSuccess("Đã đăng nhập Studio.");
               onClose();
-            } catch (e) {
-              setError(
-                e instanceof Error ? e.message : "Không đăng nhập được.",
-              );
-            } finally {
-              setWaiting(false);
             }
-          }}
-        >
+          } catch (value) {
+            showError(value);
+          } finally {
+            setWaiting(false);
+          }
+        }}>
           <label>
             Email
-            <input name="email" type="email" autoComplete="email" required />
+            <input ref={emailInput} name="email" type="email" autoComplete="email"
+              value={email} onChange={e => {
+                setEmail(e.target.value);
+                setError(""); setMessage(""); setConfirmationNeeded(false);
+              }} disabled={waiting} required />
           </label>
-          <label>
+          {mode !== "recovery" && <label>
             Mật khẩu
-            <input
-              name="password"
-              type="password"
-              autoComplete={signup ? "new-password" : "current-password"}
-              minLength={8}
-              required
-            />
-          </label>
-          {error && (
-            <div role="alert" className="alert error">
-              {error}
-            </div>
-          )}
-          <Button disabled={waiting}>
-            {waiting ? (
-              <LoaderCircle size={17} className="spin" />
-            ) : (
-              <LogIn size={17} />
-            )}{" "}
-            {signup ? "Tạo tài khoản" : "Đăng nhập"}
+            <input name="password" type="password"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              value={password} onChange={e => setPassword(e.target.value)}
+              minLength={mode === "signup" ? 8 : undefined} disabled={waiting} required />
+          </label>}
+          {message && <div role="status" className="alert success">{message}</div>}
+          {error && <div role="alert" className="alert error">{error}</div>}
+          {confirmationNeeded && <p className="auth-help">Chưa xác nhận email thì chưa thể đăng nhập. Hãy dùng liên kết trong thư mới nhất.</p>}
+          <Button disabled={waiting || (mode === "recovery" && cooldown > 0)}>
+            {waiting ? <LoaderCircle size={17} className="spin" /> : <LogIn size={17} />} {mode === "signup" ? "Tạo tài khoản" : mode === "recovery" ? "Gửi liên kết khôi phục" : "Đăng nhập"}
           </Button>
-          <button
-            type="button"
-            className="text-button auth-switch"
-            onClick={() => {
-              setSignup(!signup);
-              setError("");
-            }}
-          >
-            {signup
-              ? "Đã có tài khoản? Đăng nhập"
-              : "Chưa có tài khoản? Đăng ký"}
+          {mode === "login" && <div className="auth-actions">
+            <button type="button" className="text-button" disabled={waiting} onClick={() => changeMode("recovery")}>Quên mật khẩu?</button>
+            <button type="button" className="text-button" disabled={waiting || cooldown > 0} onClick={() => emailRequest("confirmation")}>Gửi lại email xác nhận</button>
+          </div>}
+          {cooldown > 0 && <p role="status" className="auth-help">Có thể yêu cầu email tiếp theo sau {cooldown} giây.</p>}
+          <button type="button" className="text-button auth-switch" disabled={waiting}
+            onClick={() => changeMode(mode === "login" ? "signup" : "login")}>
+            {mode === "login" ? "Chưa có tài khoản? Đăng ký" : "Quay lại đăng nhập"}
           </button>
         </form>
       )}
     </Modal>
   );
+}
+
+function PasswordRecoveryModal({ onClose, onSuccess }: {
+  onClose: () => void;
+  onSuccess: (s: string) => void;
+}) {
+  const [waiting, setWaiting] = useState(false), [error, setError] = useState("");
+  return <Modal title="Đặt mật khẩu mới" onClose={onClose}>
+    <p className="muted">Nhập mật khẩu mới cho tài khoản của bạn. Không gửi mật khẩu cho người khác.</p>
+    <form onSubmit={async e => {
+      e.preventDefault();
+      if (waiting) return;
+      const form = e.currentTarget;
+      const values = new FormData(form);
+      setWaiting(true); setError("");
+      try {
+        await saveRecoveredPassword(db!.auth, String(values.get("password")), String(values.get("confirmation")));
+        form.reset();
+        onSuccess("Đã đổi mật khẩu. Bạn có thể tiếp tục sử dụng Studio.");
+        onClose();
+      } catch (value) { setError(authIssue(value).message); }
+      finally { setWaiting(false); }
+    }}>
+      <label>Mật khẩu mới<input name="password" type="password" autoComplete="new-password" minLength={8} disabled={waiting} required /></label>
+      <label>Nhập lại mật khẩu mới<input name="confirmation" type="password" autoComplete="new-password" minLength={8} disabled={waiting} required /></label>
+      {error && <div role="alert" className="alert error">{error}</div>}
+      <Button disabled={waiting}>{waiting && <LoaderCircle className="spin" size={17} />} Lưu mật khẩu mới</Button>
+    </form>
+  </Modal>;
 }

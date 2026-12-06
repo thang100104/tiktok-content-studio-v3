@@ -4,6 +4,8 @@
 
 Website chỉ có publishable/anon key, dùng JWT Supabase Auth của người đang đăng nhập. `src/lib.ts` từ chối key có định dạng `sb_secret_*` hoặc legacy JWT mang role khác `anon`. Kiểm tra phía client không thay thế việc giữ secret ngoài bundle.
 
+Đăng ký chưa có session không được coi là đăng nhập thành công. Gửi lại email/khôi phục dùng API Auth công khai của Supabase với thông báo tiếp nhận chung, có thời gian chờ trên giao diện và hạn mức phía server. Form đổi mật khẩu gọi `getUser()` xác thực phiên trước `updateUser()`; cờ `type=recovery` trong URL không cấp quyền. Không dùng Admin API, không tự xác nhận email, không lưu mật khẩu trong storage/log và không tắt xác nhận email để sửa lỗi đăng nhập. Callback lỗi chỉ ánh xạ mã cho phép, không phản chiếu token hoặc mô tả URL tùy ý.
+
 Toàn bộ bảng public được bật RLS và thu hồi quyền mặc định. Các bảng có dữ liệu người dùng áp dụng `has_role(workspace_id)` qua bảng memberships. Hàm này là SECURITY DEFINER với `search_path=''` và chỉ đọc membership của `auth.uid()`; tránh policy tự gọi lặp lại chính mình.
 
 | Dữ liệu | Người dùng trong workspace | Editor | Owner/Admin | Service role |
