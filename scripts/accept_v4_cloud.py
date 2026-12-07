@@ -16,9 +16,14 @@ import subprocess
 import sys
 import time
 from urllib.error import HTTPError,URLError
-from urllib.request import Request,urlopen
+from urllib.request import Request,build_opener,HTTPRedirectHandler
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from worker.renderer import probe_video
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        return None  # Never forward the preview bearer secret to another URL.
 
 
 def main():
@@ -31,7 +36,7 @@ def main():
     output=Path('artifacts');output.mkdir(exist_ok=True)
     def call(route,method='GET',binary=False):
         try:
-            with urlopen(Request(base+route,method=method,data=b'{}' if method=='POST' else None,
+            with build_opener(NoRedirect()).open(Request(base+route,method=method,data=b'{}' if method=='POST' else None,
                                  headers={'Authorization':'Bearer '+secret,'Content-Type':'application/json'}),timeout=90) as r:
                 if not r.url.startswith(base+'/'):raise SystemExit('Unexpected redirect; stopped.')
                 data=r.read(20_000_001)
@@ -49,10 +54,14 @@ def main():
         if status['status'] in ('completed','failed'):break
         time.sleep(12)
     if status['status']!='completed':
+        if status.get('stream_diagnostic'):
+            (output/'v4-cloud-rejected.mp4').write_bytes(call('/preview/video',binary=True))
         (output/'v4-cloud-failure.json').write_text(json.dumps(status,ensure_ascii=False,indent=2));raise SystemExit('Cloud acceptance did not complete; see sanitized report.')
     data=call('/preview/video',binary=True)
     video=output/'v4-cloud-video.mp4';video.write_bytes(data)
     report=status['report']
+    status.update(passed=False,sha256=hashlib.sha256(data).hexdigest())
+    (output/'v4-cloud-report.json').write_text(json.dumps(status,ensure_ascii=False,indent=2))
     streams=probe_video(video,45,(report['width'],report['height']))
     binary=os.environ.get('FFMPEG_BIN','ffmpeg')
     decoded=subprocess.run([binary,'-v','error','-i',str(video),'-f','null','-'],capture_output=True,timeout=180)

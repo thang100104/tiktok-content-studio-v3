@@ -93,7 +93,7 @@ def run():
                'media_source':'auto','voice_id':'female','music':True,'subtitles':True,'auto_idea':False}}
         STATE['source_channel']={'handle':'bianmoingay.vn','existing_channel_verified':True,'history_titles_considered':len(recent)}
         script = generate_script(job,lambda detail:STATE.update(detail=detail))
-        STATE.update(status='rendering', percent=18)
+        STATE.update(status='rendering', percent=18, script=script)
         def progress(state, detail):
             STATE.update(detail=detail, percent=min(90, STATE['percent']+3))
         video = render_video(script,45,True,DIRECTORY.name,progress,settings=job['options'])
@@ -107,8 +107,12 @@ def run():
     except Exception as exc:
         reason = str(exc) if isinstance(exc,ServiceError) else 'Pipeline thử gặp lỗi nội bộ; xem kiểm thử và cấu hình worker.'
         STATE.update(status='failed', detail=reason, elapsed_seconds=round(time.monotonic()-started,1))
+        diagnostic=Path(DIRECTORY.name)/'ffprobe-diagnostic.json'
+        if diagnostic.is_file():STATE['stream_diagnostic']=json.loads(diagnostic.read_text())
         log.warning('V4 isolated preview interrupted (%s)',type(exc).__name__)
 
 
 def video_path():
-    return Path(DIRECTORY.name)/'video.mp4' if DIRECTORY and STATE['status']=='completed' else None
+    path=Path(DIRECTORY.name)/'video.mp4' if DIRECTORY else None
+    # Authenticated operator download can inspect a rejected candidate, too.
+    return path if path and path.is_file() and STATE['status'] in ('completed','failed') else None

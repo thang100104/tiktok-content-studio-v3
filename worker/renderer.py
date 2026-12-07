@@ -103,6 +103,10 @@ def probe_video(path, expected_duration, size, ffprobe=None):
         video = next(s for s in data['streams'] if s['codec_type'] == 'video')
         audio = next(s for s in data['streams'] if s['codec_type'] == 'audio')
         num, den = (int(n) for n in video['avg_frame_rate'].split('/'))
+        diagnostic = {'width': int(video['width']), 'height': int(video['height']),
+                      'fps': round(num/den,6), 'duration': float(data['format']['duration']),
+                      'h264': video['codec_name']=='h264', 'aac': audio['codec_name']=='aac'}
+        Path(path).with_name('ffprobe-diagnostic.json').write_text(json.dumps(diagnostic))
         if (video['codec_name'] != 'h264' or audio['codec_name'] != 'aac' or
             (video['width'], video['height']) != tuple(size) or abs(num/den-30) > .01 or
             abs(float(data['format']['duration'])-expected_duration) > .25):
@@ -222,7 +226,8 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
         offset += seconds
     progress('rendering', 'Ghép phim, phối nhạc và chuẩn hóa âm lượng')
     playlist = directory/'concat.txt'
-    playlist.write_text(''.join(f"file 'part-{i}.mp4'\n" for i in range(len(scenes))))
+    # AAC encoder padding must not move the next scene's video timestamps.
+    playlist.write_text(''.join(f"file 'part-{i}.mp4'\nduration {seconds:.9f}\n" for i,seconds in enumerate(durations)))
     joined, result = directory/'joined.mp4', directory/'video.mp4'
     run([binary, '-v', 'error', '-y', '-f', 'concat', '-safe', '1', '-i', str(playlist), '-c', 'copy', '-t', str(duration), str(joined)])
     if settings['music']:
