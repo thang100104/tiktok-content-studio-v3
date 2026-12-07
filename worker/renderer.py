@@ -16,6 +16,11 @@ from .options import options, TEMPLATES
 from .subtitles import documents, phrases
 
 
+def child_environment():
+    prefixes=('SUPABASE_','GEMINI_','WORKER_SECRET','PEXELS_','PIXABAY_','V4_PREVIEW_SECRET')
+    return {k:v for k,v in os.environ.items() if not k.startswith(prefixes)}
+
+
 def font_path():
     for path in [os.environ.get('FONT_PATH', ''), '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
                  '/System/Library/Fonts/Supplemental/Arial.ttf']:
@@ -93,7 +98,7 @@ def probe_video(path, expected_duration, size, ffprobe=None):
     binary = ffprobe or os.environ.get('FFPROBE_BIN', 'ffprobe')
     try:
         check = subprocess.run([binary, '-v', 'error', '-show_streams', '-show_format', '-of', 'json', str(path)],
-                               check=True, capture_output=True, timeout=30)
+                               check=True, capture_output=True, timeout=30,env=child_environment())
         data = json.loads(check.stdout)
         video = next(s for s in data['streams'] if s['codec_type'] == 'video')
         audio = next(s for s in data['streams'] if s['codec_type'] == 'audio')
@@ -132,7 +137,7 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
             raise ServiceError('Dựng video vượt thời gian cho phép.')
         try:
             return subprocess.run(command, input=input_data, check=True, stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.PIPE, timeout=min(remaining, timeout))
+                                  stderr=subprocess.PIPE, timeout=min(remaining, timeout),env=child_environment())
         except subprocess.TimeoutExpired:
             raise ServiceError('Dựng video quá thời gian; thử lại sau.') from None
         except (subprocess.CalledProcessError, OSError):

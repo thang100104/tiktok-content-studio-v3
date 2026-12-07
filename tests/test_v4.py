@@ -9,13 +9,19 @@ from worker.api import ServiceError, generate_script
 from worker.media import commons, Asset, MediaLibrary
 from worker.network import check_url, Redirects
 from worker.options import options, TEMPLATES
-from worker.renderer import choose_size, probe_video
+from worker.renderer import choose_size, probe_video, child_environment
 from worker.runner import process_one
 from worker.subtitles import documents, phrases
 from tests.test_worker import SCRIPT, FakeDB
 
 
 class ProTests(unittest.TestCase):
+    def test_encoder_and_speech_children_do_not_inherit_service_keys(self):
+        with patch.dict(os.environ,{'GEMINI_API_KEY':'PRIVATE','SUPABASE_SERVICE_ROLE_KEY':'PRIVATE','WORKER_SECRET':'PRIVATE','PIPER_MODEL':'/app/model.onnx'}):
+            child=child_environment()
+            self.assertNotIn('GEMINI_API_KEY',child);self.assertNotIn('WORKER_SECRET',child)
+            self.assertEqual(child['PIPER_MODEL'],'/app/model.onnx')
+
     def test_options_reject_unknown_paid_provider_and_bad_types(self):
         self.assertEqual(len(TEMPLATES),10)
         self.assertEqual(options()['voice_id'],'female')
