@@ -21,7 +21,7 @@ def run_job():
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version='Studio/3'
+    server_version='Studio/4'
     def log_message(self, *_):
         pass  # Do not log URLs, headers or payloads.
 
@@ -35,15 +35,36 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        self.reply(200,{'status':'ok','version':'3.0.0'}) if self.path=='/healthz' else self.reply(404,{'error':'not_found'})
+        if self.path=='/healthz':
+            return self.reply(200,{'status':'ok','version':'4.0.0','mode':'preview' if os.environ.get('PREVIEW_ONLY')=='true' else 'queue'})
+        if os.environ.get('PREVIEW_ONLY')=='true' and self.path in ('/preview/status','/preview/video'):
+            if not self.authorized(): return self.reply(401,{'error':'unauthorized'})
+            from . import preview
+            if self.path=='/preview/status': return self.reply(200,preview.STATE.copy())
+            path=preview.video_path()
+            if path is None: return self.reply(409,{'error':'not_ready'})
+            self.send_response(200);self.send_header('Content-Type','video/mp4')
+            self.send_header('Content-Length',str(path.stat().st_size));self.send_header('Cache-Control','no-store');self.end_headers()
+            with path.open('rb') as source:
+                while chunk:=source.read(65536): self.wfile.write(chunk)
+            return
+        return self.reply(404,{'error':'not_found'})
+
+    def authorized(self):
+        secret=os.environ.get('WORKER_SECRET','')
+        return len(secret)>=32 and hmac.compare_digest(self.headers.get('Authorization','').encode(),f'Bearer {secret}'.encode())
 
     def do_POST(self):
-        secret=os.environ.get('WORKER_SECRET','')
-        received=self.headers.get('Authorization','').encode()
-        if len(secret)<32 or not hmac.compare_digest(received,f'Bearer {secret}'.encode()):
+        if not self.authorized():
             return self.reply(401,{'error':'unauthorized'})
+        if os.environ.get('PREVIEW_ONLY')=='true' and self.path=='/preview':
+            from . import preview
+            accepted=preview.start()
+            return self.reply(202 if accepted else 409,{'status':'accepted' if accepted else 'already_started'})
         if self.path!='/tick':
             return self.reply(404,{'error':'not_found'})
+        if os.environ.get('PREVIEW_ONLY')=='true':
+            return self.reply(409,{'error':'preview_does_not_claim_production_jobs'})
         try:
             length=int(self.headers.get('Content-Length','0'))
         except ValueError:

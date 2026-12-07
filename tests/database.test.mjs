@@ -20,6 +20,10 @@ before(async()=>{
  grant select,delete on storage.objects to authenticated;
  insert into auth.users values('${userA}'),('${userB}');`);
  await db.exec(await readFile(new URL('../supabase/migrations/001_studio.sql',import.meta.url),'utf8'));
+ // pg_cron/pg_net are cloud extensions; compile the actual scheduler function
+ // without installing extensions. The SQL policies/RPCs run on real PostgreSQL.
+ const scheduler=await readFile(new URL('../supabase/migrations/002_cloud_scheduler.sql',import.meta.url),'utf8');
+ await db.exec(scheduler.replace(/^create extension.*$/gm,''));
 });
 after(()=>db.close());
 test('real PostgreSQL migration: bootstrap isolates users and is idempotent',async()=>{
@@ -92,4 +96,60 @@ test('anonymous access cannot bootstrap or inspect the queue',async()=>{
  await db.exec('reset role;set role anon;');
  await assert.rejects(db.exec('select public.bootstrap_workspace()'),/permission denied/);
  await assert.rejects(db.exec('select * from public.jobs'),/permission denied/);
+});
+
+test('V4 additive migration preserves V3 records, schedules and private storage',async()=>{
+ await admin();
+ const before=await db.query('select id,topic,status,script from public.jobs order by id');
+ const schedules=await db.query('select id,next_run_at from public.schedules order by id');
+ await db.exec(await readFile(new URL('../supabase/migrations/003_ai_video_pro.sql',import.meta.url),'utf8'));
+ assert.deepEqual((await db.query('select id,topic,status,script from public.jobs order by id')).rows,before.rows);
+ assert.deepEqual((await db.query('select id,next_run_at from public.schedules order by id')).rows,schedules.rows);
+ assert.equal((await db.query(`select bool_and(pipeline_version=3) ok from public.jobs`)).rows[0].ok,true);
+ assert.equal((await db.query(`select public from storage.buckets where id='studio-videos'`)).rows[0].public,false);
+});
+
+test('V4 validates options, 90s, batch bounds and rejects privileged browser calls',async()=>{
+ await asUser(userA);
+ const settings={template:'science',resolution:'1080',voice_id:'female',speed:1,subtitles:true,music:true,media_source:'nasa',auto_idea:true};
+ assert.equal((await db.query(`select public.enqueue_jobs_v4($1,$2,'Mặt Trời và Trái Đất','Khoa học',90,true,$3,2) n`,[wA,[accountA],JSON.stringify(settings)])).rows[0].n,2);
+ for(const invalid of [{speed:0},{music:'yes'},{voice_id:'paid-service'},{api_key:'secret'}, {reference_urls:['http://127.0.0.1/']}]) {
+  await assert.rejects(db.query(`select public.enqueue_jobs_v4($1,$2,'Invalid options','Khoa học',30,true,$3,1)`,[wA,[accountA],JSON.stringify(invalid)]),/Cấu hình/);
+ }
+ await assert.rejects(db.query(`select public.enqueue_jobs_v4($1,$2,'Batch overload','Khoa học',30,true,'{}',6)`,[wA,[accountA]]),/1–5/);
+ await assert.rejects(db.query(`select public.enqueue_jobs_v4($1,$2,'Duplicate channel','Khoa học',30,true,'{}',1)`,[wA,[accountA,accountA]]),/Kênh trùng/);
+ await assert.rejects(db.exec('select public.claim_job()'),/permission denied/);
+ await assert.rejects(db.query(`select public.worker_quota_pause($1,$1)`,[jobA]),/permission denied/);
+ await asUser(userB);
+ await assert.rejects(db.query(`select public.enqueue_jobs_v4($1,$2,'Foreign job')`,[wA,[accountA]]),/Không có quyền/);
+});
+
+test('V4 schedule copies exact options, progress is monotonic and cooldown gates claim',async()=>{
+ await asUser(userA);
+ await db.query(`insert into public.schedules(workspace_id,account_id,topic,local_time,pipeline_version,options,duration)
+ values($1,$2,'Tự động chủ đề mới','09:00',4,'{"template":"cosmos","auto_idea":true}',90)`,[wA,accountA]);
+ await admin();
+ await db.exec(`update public.schedules set next_run_at=now()-interval '1 minute' where pipeline_version=4;
+ update public.jobs set status='cancelled',lease_token=null,lease_until=null where status in ('queued','generating','rendering','uploading');`);
+ assert.equal((await db.query('select public.materialize_schedules() n')).rows[0].n,1);
+ let job=(await db.query('select public.claim_job() j')).rows[0].j;
+ assert.equal(job.pipeline_version,4);assert.equal(job.options.auto_idea,true);assert.ok(Array.isArray(job.recent_titles));
+ await db.query(`select public.worker_progress_v4($1,$2,'rendering','scene',60,null)`,[job.id,job.lease_token]);
+ await db.query(`select public.worker_progress_v4($1,$2,'rendering','scene',20,null)`,[job.id,job.lease_token]);
+ assert.equal((await db.query('select progress from public.jobs where id=$1',[job.id])).rows[0].progress,60);
+ await db.query(`select public.worker_quota_pause($1,$2)`,[job.id,job.lease_token]);
+ await db.query(`select public.fail_job($1,$2,'API quota',true)`,[job.id,job.lease_token]);
+ assert.equal((await db.query('select public.claim_job() j')).rows[0].j,null);
+ await db.exec(`update public.worker_health set quota_until=null;update public.jobs set scheduled_for=now() where status='queued'`);
+ job=(await db.query('select public.claim_job() j')).rows[0].j;
+ await db.query(`select public.worker_progress_v4($1,$2,'uploading','save',95,'{"title":"Nguồn khoa học","caption":"Đã đối chiếu"}')`,[job.id,job.lease_token]);
+ const path=`${wA}/${job.id}/${job.lease_token}.mp4`;
+ assert.equal((await db.query(`select public.complete_job_v4($1,$2,$3,1000,90,'{"fps":30,"subtitles":{"srt":"test","ass":"test"}}') ok`,[job.id,job.lease_token,path])).rows[0].ok,true);
+ const video=(await db.query('select * from public.videos where job_id=$1',[job.id])).rows[0];
+ assert.equal(video.review_status,'pending');assert.equal(video.render_metadata.fps,30);
+ await asUser(userB);await assert.rejects(db.query(`select public.review_video($1,'approved','')`,[video.id]),/Không có quyền/);
+ await asUser(userA);await db.query(`select public.review_video($1,'approved','Đã kiểm tra')`,[video.id]);
+ assert.equal((await db.query('select review_status from public.videos where id=$1',[video.id])).rows[0].review_status,'approved');
+ assert.equal((await db.query('select public.regenerate_video($1) n',[video.id])).rows[0].n,1);
+ assert.equal((await db.query('select count(*)::int n from public.videos where id=$1',[video.id])).rows[0].n,1);
 });

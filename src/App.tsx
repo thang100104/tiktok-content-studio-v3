@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import type { User } from "@supabase/supabase-js";
+import ProductionForm from "./ProductionForm";
+import { productionOptions, v4Enabled, captionWithCredits, downloadText } from "./production";
 import {
   authCallback,
   authIssue,
@@ -230,7 +232,7 @@ export default function App() {
             .limit(500),
           db
             .from("worker_health")
-            .select("heartbeat_at,last_error,paused,daily_limit")
+            .select("*")
             .eq("id", 1)
             .single(),
           db
@@ -401,6 +403,7 @@ export default function App() {
                     )}{" "}
                     {labels[j.status]}
                   </span>
+                  {j.pipeline_version === 4 && <div className="job-progress"><progress max={100} value={j.status === "completed" ? 100 : j.progress || 0} aria-label={`Tiến độ ${j.topic}`} /><small>{j.status === "completed" ? 100 : j.progress || 0}% · {j.step}</small></div>}
                 </td>
                 <td className="nowrap muted">{date(j.created_at)}</td>
                 <td>{controls(j)}</td>
@@ -435,7 +438,7 @@ export default function App() {
           <div>
             CONTENT
             <span>
-              STUDIO <b>V3</b>
+              STUDIO <b>V4</b>
             </span>
           </div>
         </a>
@@ -443,7 +446,7 @@ export default function App() {
           <div className="workspace-avatar">S</div>
           <div>
             <strong>{workspace?.name || "Không gian của bạn"}</strong>
-            <small>Cloud Automation</small>
+            <small>AI Video Pro</small>
           </div>
           <ChevronRight size={15} />
         </div>
@@ -528,6 +531,7 @@ export default function App() {
           </div>
         </header>
         <main>
+          {!v4Enabled && <div className="release-banner"><Sparkles size={17} /><span>V4 · AI Video Pro đang thử nghiệm. Dữ liệu V3 được giữ nguyên; sản xuất V4 mở sau khi bản nâng cấp được duyệt.</span></div>}
           {error && (
             <div role="alert" className="alert error">
               <span>{error}</span>
@@ -705,7 +709,7 @@ export default function App() {
                       {
                         i: Clapperboard,
                         t: "Dựng video",
-                        d: "FFmpeg · 720 × 1280 · H.264",
+                        d: "Footage · Giọng Việt · Phụ đề động",
                       },
                       {
                         i: FolderOpen,
@@ -867,6 +871,8 @@ export default function App() {
                   if (!requireAuth()) return;
                   void act(
                     async () => {
+                      if (!v4Enabled) throw new Error("V4 chưa được triển khai trên database.");
+                      const options = productionOptions(form);
                       if (scheduled) {
                         ok(
                           await db!
@@ -879,6 +885,8 @@ export default function App() {
                                 style: form.get("style"),
                                 duration: Number(form.get("duration")),
                                 voice: form.get("voice") === "on",
+                                options,
+                                pipeline_version: 4,
                                 local_time: form.get("time"),
                                 timezone: "Asia/Ho_Chi_Minh",
                               })),
@@ -887,13 +895,15 @@ export default function App() {
                         goto("calendar");
                       } else {
                         ok(
-                          await db!.rpc("enqueue_jobs", {
+                          await db!.rpc("enqueue_jobs_v4", {
                             w: workspace!.id,
                             account_ids: ids,
                             topic_text: form.get("topic"),
                             style_text: form.get("style"),
                             seconds: Number(form.get("duration")),
                             with_voice: form.get("voice") === "on",
+                            video_options: options,
+                            copies: Number(form.get("copies") || 1),
                           }),
                         );
                         goto("queue");
@@ -1000,6 +1010,7 @@ export default function App() {
                           <p>
                             {date(v.created_at)} · {bytes(v.bytes)}
                           </p>
+                          <span className={`badge ${v.review_status === "approved" ? "completed" : "queued"}`}>{v.review_status === "approved" ? "Đã duyệt" : v.review_status === "changes_requested" ? "Cần dựng lại" : "Chờ duyệt"}</span>
                           <div className="video-actions">
                             <button
                               className="text-button"
@@ -1028,7 +1039,7 @@ export default function App() {
                               onClick={() =>
                                 void act(async () => {
                                   await navigator.clipboard.writeText(
-                                    v.caption,
+                                    captionWithCredits(v.caption, v.render_metadata),
                                   );
                                 }, "Đã sao chép caption")
                               }
@@ -1303,6 +1314,7 @@ export default function App() {
                   {health?.last_error && (
                     <div className="alert error">{health.last_error}</div>
                   )}
+                  {health?.quota_until && new Date(health.quota_until) > new Date() && <div className="note">Đang chờ hạn mức API tới {date(health.quota_until)}. Hệ thống không chuyển sang model trả phí.</div>}
                 </section>
                 <section className="panel settings-panel setup-instructions">
                   <h2>
@@ -1313,7 +1325,7 @@ export default function App() {
                     <li>
                       <strong>Supabase</strong>
                       <p>
-                        Áp dụng hai migration trong thư mục{" "}
+                        Áp dụng các migration theo hướng dẫn trong thư mục{" "}
                         <code>supabase/migrations</code>. Bật Email Auth, đặt
                         Site URL bằng địa chỉ Pages. Dùng Free plan.
                       </p>
@@ -1371,9 +1383,9 @@ export default function App() {
                     Render theo yêu cầu HTTP được xác thực.
                   </p>
                   <p>
-                    Giọng đọc tiếng Việt dùng espeak-ng offline; chất lượng
-                    giọng tổng hợp cơ bản. Video dùng nền đồ họa chuyển động và
-                    chữ do ứng dụng dựng.
+                    V4 dùng Piper neural giọng nữ tiếng Việt và footage có nguồn,
+                    phụ đề theo cụm, nhạc tự tổng hợp. Giọng nam eSpeak là lựa
+                    chọn dự phòng cơ bản. Video V3 đã có được giữ nguyên.
                   </p>
                   <p className="field-help">
                     Đăng TikTok: tải video, xem lại nội dung rồi đăng thủ công.
@@ -1385,7 +1397,7 @@ export default function App() {
           )}
         </main>
         <footer>
-          CONTENT STUDIO <b>V3</b>
+          CONTENT STUDIO <b>V4</b>
           <span>Được xây cho những ý tưởng không ngừng.</span>
           <span>VI · GMT+7</span>
         </footer>
@@ -1511,6 +1523,21 @@ export default function App() {
             src={preview.url}
           />
           <p className="caption-text">{preview.video.caption}</p>
+          <div className="review-actions">
+            <button className="button secondary" disabled={busy || !v4Enabled} onClick={() => void act(async () => {
+              ok(await db!.rpc("review_video", { v: preview.video.id, decision: "approved", notes: "Đã xem video và kiểm tra nguồn." }));
+              setPreview({ ...preview, video: { ...preview.video, review_status: "approved" } });
+            }, "Đã duyệt video. Bạn có thể tải về và đăng thủ công.")}><CheckCircle2 size={16} />Duyệt video</button>
+            <button className="button secondary" disabled={busy || !v4Enabled} onClick={() => void act(async () => {
+              ok(await db!.rpc("review_video", { v: preview.video.id, decision: "changes_requested", notes: "Cần kiểm tra lại chất lượng trước khi đăng." }));
+              ok(await db!.rpc("regenerate_video", { v: preview.video.id })); setPreview(null); goto("queue");
+            }, "Đã tạo tác vụ mới; bản video cũ được giữ lại.")}><RefreshCw size={16} />Yêu cầu dựng lại</button>
+          </div>
+          {preview.video.render_metadata?.subtitles && <div className="review-actions">{(["srt", "ass"] as const).map(format => <button key={format} className="text-button" onClick={() => downloadText(`studio-${preview.video.id}.${format}`, preview.video.render_metadata!.subtitles![format])}><Download size={16} />Tải {format.toUpperCase()}</button>)}<button className="text-button" onClick={() => downloadText(`studio-${preview.video.id}-credits.txt`, captionWithCredits(preview.video.caption, preview.video.render_metadata))}><Download size={16} />Nguồn & giấy phép</button></div>}
+          {preview.video.render_metadata?.resolution_fallback && <p className="note">{preview.video.render_metadata.resolution_fallback}</p>}
+          {preview.video.render_metadata?.warnings?.map((warning, i) => <p className="field-help" key={i}>{warning}</p>)}
+          {preview.video.render_metadata?.credits && <details className="media-credits"><summary>Nguồn hình ảnh và giấy phép</summary>{preview.video.render_metadata.credits.map((c, i) => <p key={i}><strong>{c.provider}</strong> · {c.author}<br />{c.source_url && <a href={c.source_url} target="_blank" rel="noopener noreferrer">{c.title}</a>} · <a href={c.license_url} target="_blank" rel="noopener noreferrer">{c.license}</a></p>)}</details>}
+          <p className="field-help">Kiểm tra dữ kiện, cách phát âm, phụ đề và giấy phép trước khi đăng. Sao chép caption kèm credit khi sử dụng tài nguyên yêu cầu ghi công.</p>
           <p className="field-help">
             Liên kết xem có hiệu lực 5 phút. Mở lại video để tạo liên kết mới.
           </p>
@@ -1558,7 +1585,7 @@ function PageTitle({
   return (
     <div className="page-heading">
       <div>
-        <div className="eyebrow">CONTENT STUDIO / V3</div>
+        <div className="eyebrow">CONTENT STUDIO / V4 · AI VIDEO PRO</div>
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
@@ -1606,184 +1633,6 @@ function Service({
         <strong>{name}</strong>
         <small>{status}</small>
       </div>
-    </div>
-  );
-}
-function ProductionForm({
-  accounts,
-  busy,
-  onSubmit,
-}: {
-  accounts: Account[];
-  busy: boolean;
-  onSubmit: (f: FormData, ids: string[], scheduled: boolean) => void;
-}) {
-  const [selected, setSelected] = useState<string[]>([]),
-    [scheduled, setScheduled] = useState(false),
-    [topic, setTopic] = useState("");
-  const available = accounts.filter((a) => a.active);
-  return (
-    <div className="creation-layout">
-      <form
-        className="panel production-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit(new FormData(e.currentTarget), selected, scheduled);
-        }}
-      >
-        <div className="section-kicker">
-          <Sparkles size={17} /> THIẾT KẾ NỘI DUNG
-        </div>
-        <label>
-          Hôm nay bạn muốn kể điều gì?
-          <textarea
-            name="topic"
-            rows={4}
-            minLength={3}
-            maxLength={1000}
-            required
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Ví dụ: 3 thói quen buổi sáng giúp bạn bắt đầu ngày mới nhiều năng lượng hơn…"
-          />
-        </label>
-        <div className="form-two">
-          <label>
-            Phong cách
-            <select name="style">
-              <option>Chia sẻ kiến thức</option>
-              <option>Kể chuyện gần gũi</option>
-              <option>Mẹo nhanh thực tế</option>
-              <option>Truyền cảm hứng</option>
-            </select>
-          </label>
-          <label>
-            Thời lượng
-            <select name="duration">
-              <option value="15">15 giây</option>
-              <option value="30">30 giây</option>
-              <option value="45">45 giây</option>
-              <option value="60">60 giây</option>
-            </select>
-          </label>
-        </div>
-        <label className="check-label">
-          <input type="checkbox" name="voice" defaultChecked />
-          <span>
-            Giọng đọc tiếng Việt offline
-            <small>espeak-ng · Không dùng API giọng đọc trả phí</small>
-          </span>
-        </label>
-        <div className="form-section">
-          <div className="section-heading">
-            <h3>
-              Chọn tài khoản <span>({selected.length})</span>
-            </h3>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() =>
-                setSelected(
-                  selected.length === available.length
-                    ? []
-                    : available.map((a) => a.id),
-                )
-              }
-            >
-              {selected.length === available.length ? "Bỏ chọn" : "Chọn tất cả"}
-            </button>
-          </div>
-          {available.length ? (
-            <div className="channel-picker">
-              {available.map((a) => (
-                <label
-                  className={
-                    selected.includes(a.id)
-                      ? "channel-chip checked"
-                      : "channel-chip"
-                  }
-                  key={a.id}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(a.id)}
-                    onChange={(e) =>
-                      setSelected(
-                        e.target.checked
-                          ? [...selected, a.id]
-                          : selected.filter((i) => i !== a.id),
-                      )
-                    }
-                  />
-                  @{a.handle}
-                </label>
-              ))}
-            </div>
-          ) : (
-            <p className="note">
-              Thêm tài khoản ở mục Tài khoản TikTok trước khi tạo video.
-            </p>
-          )}
-        </div>
-        <div className="form-section">
-          <label className="check-label">
-            <input
-              type="checkbox"
-              checked={scheduled}
-              onChange={(e) => setScheduled(e.target.checked)}
-            />
-            <span>
-              Sản xuất tự động mỗi ngày
-              <small>Cùng chủ đề, kịch bản mới theo từng lượt chạy</small>
-            </span>
-          </label>
-          {scheduled && (
-            <label>
-              Giờ sản xuất (Việt Nam)
-              <input name="time" type="time" defaultValue="08:00" required />
-            </label>
-          )}
-        </div>
-        <div className="form-submit">
-          <p>{selected.length || 0} video / lượt · Tỷ lệ 9:16</p>
-          <Button disabled={busy || !selected.length}>
-            {busy ? (
-              <LoaderCircle className="spin" size={17} />
-            ) : scheduled ? (
-              <CalendarDays size={17} />
-            ) : (
-              <WandSparkles size={17} />
-            )}{" "}
-            {scheduled ? "Lưu lịch sản xuất" : "Bắt đầu sản xuất"}
-          </Button>
-        </div>
-      </form>
-      <aside className="creation-aside">
-        <div className="phone-preview">
-          <div className="fake-camera" />
-          <span className="preview-label">BẢN XEM BỐ CỤC</span>
-          <Sparkles size={38} />
-          <h2>{topic || "Ý tưởng của bạn bắt đầu từ đây."}</h2>
-          <div className="preview-line" />
-          <p>
-            Video dọc 720 × 1280
-            <br />
-            Chữ tiếng Việt · Giọng đọc offline
-          </p>
-          <span className="preview-bottom">CONTENT STUDIO V3</span>
-        </div>
-        <p className="field-help">
-          Đây là bản xem bố cục. Video thực sẽ được dựng từ kịch bản Gemini và
-          lưu vào kho.
-        </p>
-        <div className="note">
-          <ShieldCheck size={18} />
-          <span>
-            Chỉ dùng khóa Gemini của dự án Free chưa bật billing. Hết quota, tác
-            vụ sẽ chờ hoặc báo lỗi.
-          </span>
-        </div>
-      </aside>
     </div>
   );
 }
