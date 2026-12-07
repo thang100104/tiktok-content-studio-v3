@@ -149,7 +149,7 @@ def generate_script(job):
                 'If the Sun vanishes, explicitly say this is an impossible thought experiment; no instant freezing, no sudden supernova. '
                 'A fictional horror story must clearly state HƯ CẤU in title and narration. '
                 'Write 3 scenes for 15s, 5 for 30s, 6 for 45s, 8 for 60s, 10 for 90s. '
-                'Narration target is 2.4 Vietnamese whitespace words per second TOTAL; keep each scene <=40 words. '
+                'Narration target is 3.7 Vietnamese whitespace syllables/words per second TOTAL; keep each scene <=40 whitespace words. '
                 'headline <=55 characters, text <=130, title <=100, caption <=1000 including Vietnamese hashtags. '
                 'visual_query is a concise literal English stock media search, <=6 words: Sun SDO, Earth from space, night sky, etc. '
                 'keywords contains <=3 Vietnamese words/phrases actually present in narration. '
@@ -165,7 +165,7 @@ def generate_script(job):
     normalized = lambda s: re.sub(r'[^\w ]', '', s.lower()).strip()
     if any(SequenceMatcher(None, normalized(script['title']), normalized(t)).ratio() > .87 for t in history):
         raise ServiceError('Chủ đề trùng lịch sử kênh. Hãy chọn góc nhìn khác.', False)
-    if sum(len(s['narration'].split()) for s in script['scenes']) > job['duration'] * 3.3:
+    if sum(len(s['narration'].split()) for s in script['scenes']) > job['duration'] * 4.8:
         raise ServiceError('Kịch bản quá dài để đọc tự nhiên; cần rút gọn.')
     ids = {r['id'] for r in references}
     if any(set(s.get('source_ids', [])) - ids for s in script['scenes']):

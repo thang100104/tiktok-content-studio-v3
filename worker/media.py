@@ -22,12 +22,16 @@ class Asset:
     license_url: str
     title: str
     path: str = ''
+    trim_top_fraction: float = 1.0
+    start_seconds: float = 0.0
 
     def credit(self):
         value = asdict(self)
         # API-key-bearing query strings and local temporary paths never persist.
         value.pop('path')
         value.pop('url')
+        value.pop('trim_top_fraction')
+        value.pop('start_seconds')
         for key in ('source_url','license_url'):
             parsed=urlparse(value[key])
             value[key]=urlunparse((parsed.scheme,parsed.netloc,parsed.path,'','','')) if parsed.scheme=='https' and not parsed.username and not parsed.password else ''
@@ -59,7 +63,8 @@ def nasa(query, kind='video'):
         if candidates:
             assets.append(Asset('NASA', kind, candidates[0], 'https://images.nasa.gov/details/' + ident,
                                 author, 'NASA media usage guidelines (NASA-origin media)',
-                                'https://www.nasa.gov/nasa-brand-center/images-and-media/', d.get('title', 'NASA')))
+                                'https://www.nasa.gov/nasa-brand-center/images-and-media/', d.get('title', 'NASA'),
+                                trim_top_fraction=.74, start_seconds=10))
     return assets
 
 
@@ -84,9 +89,16 @@ def commons(query, kind='image'):
             continue
         if info.get('width', 0) < 640:
             continue
+        title=page.get('title','').lower()
+        if re.search(r'timeline|diagram|chart|poster|collage|montage|graph|expansion|map\b',title):
+            continue
+        subjects={'earth':r'earth|blue.?marble|\biss\b','sun':r'sun|solar|sdo|corona',
+                  'moon':r'moon|lunar','forest':r'forest|woodland','ocean':r'ocean|sea|underwater'}
+        if any(word in query.lower().split() and not re.search(pattern,title) for word,pattern in subjects.items()):
+            continue
         url = info.get('thumburl', info.get('url', '')) if kind == 'image' else info.get('url', '')
         result.append(Asset('Wikimedia Commons', kind, url, info.get('descriptionurl', ''), val('Artist')[:500],
-                            license_name, val('LicenseUrl') or 'https://creativecommons.org/publicdomain/zero/1.0/',
+                            license_name, val('LicenseUrl') or ('https://creativecommons.org/publicdomain/mark/1.0/' if license_name=='Public domain' else 'https://creativecommons.org/publicdomain/zero/1.0/'),
                             page.get('title', '')[:200]))
     return result
 

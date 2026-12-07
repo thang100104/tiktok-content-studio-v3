@@ -52,6 +52,13 @@ class ProTests(unittest.TestCase):
         self.assertNotIn('/tmp/test',json.dumps(a.credit()))
         self.assertIn('modifications',a.credit())
 
+    def test_earth_search_rejects_offtopic_cosmology_diagrams(self):
+        def page(title):return {'title':title,'imageinfo':[{'mime':'image/jpeg','width':1200,'url':'https://upload.wikimedia.org/test.jpg','extmetadata':{'LicenseShortName':{'value':'Public domain'},'Artist':{'value':'NASA'}}}]}
+        data={'query':{'pages':{'1':page('File:CMB Timeline300 no WMAP.jpg'),'2':page('File:Blue Marble Earth.jpg'),'3':page('File:Solar Sun.jpg')}}}
+        with patch('worker.media.get_json',return_value=data):
+            result=commons('Earth planet space')
+            self.assertEqual([a.title for a in result],['File:Blue Marble Earth.jpg'])
+
     def test_subtitle_timing_formats_keywords_and_ass_injection(self):
         cues=[{'start':.1,'end':2.25,'text':'Mặt Trời {\\pos(0,0)} thật kỳ diệu','keywords':['Mặt Trời']}]
         srt,ass=documents(cues)
@@ -86,6 +93,22 @@ class ProTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/'invalid.mp4';path.write_bytes(b'not a movie')
             with self.assertRaises(ServiceError):probe_video(path,30,(720,1280),'/does/not/exist')
+
+    def test_preview_never_claims_production_queue(self):
+        from http.server import ThreadingHTTPServer
+        from http.client import HTTPConnection
+        import threading
+        from worker.server import Handler
+        server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        try:
+            with patch.dict(os.environ,{'WORKER_SECRET':'b'*32,'PREVIEW_ONLY':'true'}),patch('worker.server.process_one') as claim:
+                client=HTTPConnection('127.0.0.1',server.server_port)
+                client.request('POST','/tick',body='{}',headers={'Authorization':'Bearer '+'b'*32})
+                response=client.getresponse();self.assertEqual(response.status,409);response.read();claim.assert_not_called()
+                client.request('GET','/preview/status');response=client.getresponse();self.assertEqual(response.status,401);response.read()
+                client.close()
+        finally:server.shutdown();server.server_close()
 
 
 if __name__=='__main__':unittest.main()

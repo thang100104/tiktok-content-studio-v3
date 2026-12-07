@@ -150,7 +150,8 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
         else:
             speeches.append({'seconds': len(scene['narration'].split())/2.6, 'cues': [], 'engine': 'none', 'credit': ''})
     total_speech = sum(s['seconds'] for s in speeches)
-    speed = max(1, total_speech/(duration-.15*len(scenes)))
+    # A restrained stretch avoids long silent holds without making speech drag.
+    speed = max(.85, total_speech/(duration-.15*len(scenes)))
     if speed > 1.25:
         raise ServiceError('Lời đọc quá dài để giữ giọng tự nhiên. Rút gọn kịch bản hoặc tăng thời lượng.', False)
     if voice and any(s['engine'] == 'espeak' for s in speeches):
@@ -176,7 +177,7 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
                       'source_url': '', 'author': 'TikTok Content Studio', 'title': 'Minh họa tự dựng'}
             warnings.append(f'Cảnh {i+1}: thiếu media đủ quyền; đã dùng minh họa tự dựng có nhãn.')
         credits.append(credit)
-        inputs = ['-stream_loop', '-1', '-i', source] if kind == 'video' else ['-loop', '1', '-framerate', '30', '-i', source]
+        inputs = ['-stream_loop', '-1', '-ss', str(asset.start_seconds), '-i', source] if kind == 'video' else ['-loop', '1', '-framerate', '30', '-i', source]
         if voice:
             inputs += ['-i', str(directory/f'speech-{i}.wav')]
             cues = [{**c, 'start': min(seconds, c['start']/speed), 'end': min(seconds, c['end']/speed),
@@ -192,7 +193,8 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
         ass_path = directory/f'captions-{i}.ass'
         ass_path.write_text(local_ass, encoding='utf-8')
         w, h = size
-        crop = f'scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1'
+        source_crop = f'crop=iw:trunc(ih*{asset.trim_top_fraction}/2)*2:0:0,' if asset and asset.trim_top_fraction<1 else ''
+        crop = source_crop+f'scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1'
         if kind == 'image':
             direction = template['motion']
             zoom = "min(zoom+0.00022,1.08)" if direction != 'zoom_out' else "if(eq(on,0),1.08,max(1,zoom-0.00022))"
