@@ -17,13 +17,16 @@ def synthesize(text, target, settings):
     voice = None
     if engine == 'piper':
         from piper_tts import PiperVoice, SynthesisConfig
-        voice = PiperVoice.load(str(model), use_cuda=False)
+        from piper_tts.config import PiperConfig
         # Avoid ONNX creating CPU threads for every available host core.
         import onnxruntime as ort
         session_options = ort.SessionOptions()
         session_options.intra_op_num_threads = 1
         session_options.inter_op_num_threads = 1
-        voice.session = ort.InferenceSession(str(model), sess_options=session_options, providers=['CPUExecutionProvider'])
+        session_options.enable_cpu_mem_arena = False
+        session_options.enable_mem_pattern = False
+        voice = PiperVoice(config=PiperConfig.from_dict(json.loads(Path(str(model)+'.json').read_text())),
+                           session=ort.InferenceSession(str(model),sess_options=session_options,providers=['CPUExecutionProvider']))
         length = {'mystery': 1.08, 'story': 1.03, 'knowledge': .98, 'documentary': 1.0}[settings['narrative']] / settings['speed']
         config = SynthesisConfig(length_scale=length, noise_scale=.5, noise_w_scale=.333, volume=.85)
     elif not shutil.which('espeak-ng'):

@@ -20,6 +20,7 @@ test('wrong credentials and unconfirmed email have distinct actionable Vietnames
   assert.equal(confirmation.confirmEmail, true);
   assert.match(confirmation.message, /Gửi lại email xác nhận/);
   assert.doesNotMatch(authIssue(new Error('private server secret')).message, /private server secret/);
+  assert.equal(authIssue({code:429,status:429}).rateLimited,true);
 });
 
 test('login normalizes email but preserves spaces and short existing passwords', async () => {

@@ -14,7 +14,7 @@ export function authIssue(error: unknown) {
     "Failed to fetch": "network_error",
     "User already registered": "user_already_exists",
   };
-  const code = value.code || legacy[value.message || ""] || "unknown";
+  const code = (typeof value.code === "string" ? value.code : "") || legacy[value.message || ""] || "unknown";
   const messages: Record<string, string> = {
     invalid_credentials: "Email hoặc mật khẩu chưa đúng. Kiểm tra email đã đăng ký; nếu quên mật khẩu, chọn “Quên mật khẩu?”.",
     email_not_confirmed: "Email chưa được xác nhận. Mở thư xác nhận của Supabase hoặc chọn “Gửi lại email xác nhận”.",

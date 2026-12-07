@@ -296,6 +296,11 @@ export default function App() {
     const timer = setTimeout(() => setNotice(""), 6500);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => {
+    if (!detail) return;
+    const current = jobs.find(j => j.id === detail.id);
+    if (current && current !== detail) setDetail(current);
+  }, [jobs, detail]);
   const act = async (task: () => Promise<void>, success?: string) => {
     setBusy(true);
     setError("");

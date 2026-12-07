@@ -93,6 +93,8 @@ def run():
         report = json.loads((Path(DIRECTORY.name)/'render-report.json').read_text())
         STATE.update(status='uploading', percent=95, detail='Kiểm tra private Storage bằng namespace thử riêng')
         checks = storage_check(Supabase(),script,video)
+        if not STATE.get('cleanup_complete'):
+            raise ServiceError('Đã dựng video nhưng dọn namespace thử chưa xong; cần kiểm tra trước khi nghiệm thu.',False)
         STATE.update(status='completed', percent=100, detail='Video thử đã dựng và kiểm tra Storage',
                      report=report, script=script, checks=checks, elapsed_seconds=round(time.monotonic()-started,1))
     except Exception as exc:

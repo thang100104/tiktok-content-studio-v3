@@ -124,6 +124,7 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
     if not shutil.which(os.environ.get('FFPROBE_BIN', 'ffprobe')):
         raise ServiceError('Chưa cài FFprobe.', False)
     deadline = time.monotonic() + 630
+    started = time.monotonic()
 
     def run(command, input_data=None, timeout=180):
         remaining = deadline - time.monotonic()
@@ -241,7 +242,8 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
     srt, ass = documents(all_cues, template['accent'])
     (directory/'subtitles.srt').write_text(srt, encoding='utf-8')
     (directory/'subtitles.ass').write_text(ass, encoding='utf-8')
-    report = {**info, 'version': 4, 'template': settings['template'], 'resolution_fallback': fallback_reason,
+    report = {**info, 'version': 4, 'render_seconds': round(time.monotonic()-started,2),
+              'memory_limit_mb': memory_limit_mb(), 'template': settings['template'], 'resolution_fallback': fallback_reason,
               'scenes': scene_report, 'credits': credits, 'warnings': warnings, 'subtitles': {'srt': srt, 'ass': ass},
               'voice_credits': sorted({s['credit'] for s in speeches if s['credit']}),
               'music_credit': 'Original procedural Studio score, CC0; no third-party recording.' if settings['music'] else None}

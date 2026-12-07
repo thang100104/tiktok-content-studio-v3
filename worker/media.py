@@ -5,6 +5,7 @@ import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
 from urllib.parse import urlencode
+from urllib.parse import urlparse, urlunparse
 from .api import ServiceError
 from .network import get_json, fetch
 from .research import plain_text
@@ -27,6 +28,9 @@ class Asset:
         # API-key-bearing query strings and local temporary paths never persist.
         value.pop('path')
         value.pop('url')
+        for key in ('source_url','license_url'):
+            parsed=urlparse(value[key])
+            value[key]=urlunparse((parsed.scheme,parsed.netloc,parsed.path,'','','')) if parsed.scheme=='https' and not parsed.username and not parsed.password else ''
         value['modifications'] = 'Cropped 9:16, edited, colour adjusted, subtitled; original audio removed.'
         return value
 
@@ -37,9 +41,6 @@ NASA_REVIEWED = {
     'GSFC_20150914_SDO_m11993_transit': 'NASA/SDO — Genna Duberstein, William D. Pesnell, Sarah Frazier',
     'GSFC_20160624_SDO_m12292_DoubleEclipse': 'NASA/SDO — Goddard Space Flight Center',
     'GSFC_20170211_SDO_m12500_Year7': 'NASA/SDO — Scott Wiessinger, Tom Bridgman',
-    'PIA18033': 'NASA/NOAA/GSFC/Suomi NPP/VIIRS/Norman Kuring',
-    'PIA18033_orig': 'NASA/NOAA/GSFC/Suomi NPP/VIIRS/Norman Kuring',
-    'PIA00123': 'NASA/JPL/USGS',
 }
 
 
@@ -145,7 +146,7 @@ class MediaLibrary:
         query = scene.get('visual_query') or scene['headline']
         if not isinstance(query, str) or len(query) > 120:
             raise ServiceError('Truy vấn media không hợp lệ.', False)
-        providers = ['pexels', 'pixabay', 'nasa', 'commons'] if self.source == 'auto' else [self.source]
+        providers = (['pexels'] if os.environ.get('PEXELS_API_KEY') else []) + (['pixabay'] if os.environ.get('PIXABAY_API_KEY') else []) + ['nasa','commons'] if self.source == 'auto' else [self.source]
         # Always exhaust videos before stills. At most 8 bounded API searches/scene.
         for kind in ('video', 'image'):
             for provider in providers:
