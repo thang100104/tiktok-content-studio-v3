@@ -92,7 +92,7 @@ def run():
                'niche': account['niche'], 'recent_titles':[v['title'] for v in recent], 'duration': 45, 'options': {'template':'cosmos','resolution':'auto',
                'media_source':'auto','voice_id':'female','music':True,'subtitles':True,'auto_idea':False}}
         STATE['source_channel']={'handle':'bianmoingay.vn','existing_channel_verified':True,'history_titles_considered':len(recent)}
-        script = generate_script(job)
+        script = generate_script(job,lambda detail:STATE.update(detail=detail))
         STATE.update(status='rendering', percent=18)
         def progress(state, detail):
             STATE.update(detail=detail, percent=min(90, STATE['percent']+3))

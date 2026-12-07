@@ -39,7 +39,7 @@ def process_one(db=None):
             raise ServiceError('Tác vụ đã bị hủy hoặc worker khác đã nhận lại.', False)
 
     try:
-        script=validate_script(job['script']) if job.get('script') else (generate_script(job) if v4 else legacy_generate_script(job))
+        script=validate_script(job['script']) if job.get('script') else (generate_script(job,lambda detail:progress('generating',detail)) if v4 else legacy_generate_script(job))
         phase = 'Lưu kịch bản'
         progress('rendering','Đã viết xong kịch bản',script)
         phase = 'Dựng video'

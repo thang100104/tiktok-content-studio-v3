@@ -16,6 +16,21 @@ from tests.test_worker import SCRIPT, FakeDB
 
 
 class ProTests(unittest.TestCase):
+    def test_short_narration_is_revised_once_before_evidence_audit(self):
+        def script(count):
+            return {'title':'Một thí nghiệm về Mặt Trời','caption':'Khoa học', 'scenes':[
+                {'headline':'Cảnh','text':'Nội dung','narration':' '.join(['từ']*n),'source_ids':['S1']}
+                for n in (4,count,count)]}
+        responses=[script(5),script(25),{'supported':True}]
+        with patch.dict(os.environ,{'FREE_TIER_CONFIRMED':'true','GEMINI_API_KEY':'test'}),patch('worker.api.gemini_request') as req:
+            req.side_effect=[{'candidates':[{'content':{'parts':[{'text':json.dumps(s)}]}}]} for s in responses]
+            result=generate_script({'topic':'Mặt Trời','style':'Khoa học','duration':15})
+            self.assertEqual(sum(len(s['narration'].split()) for s in result['scenes']),54)
+            self.assertEqual(req.call_count,3)
+        with patch.dict(os.environ,{'FREE_TIER_CONFIRMED':'true','GEMINI_API_KEY':'test'}),patch('worker.api.gemini_request',return_value={'candidates':[{'content':{'parts':[{'text':json.dumps(script(5))}]}}]}) as req:
+            with self.assertRaises(ServiceError):generate_script({'topic':'Mặt Trời','style':'Khoa học','duration':15})
+            self.assertEqual(req.call_count,2)
+
     def test_transient_gemini_failure_retries_but_quota_and_invalid_key_stop(self):
         with patch('worker.api.request',side_effect=[ServiceError('HTTP 503'),{'ok':True}]) as req,patch('worker.api.time.sleep') as sleep:
             self.assertEqual(gemini_request('https://generativelanguage.googleapis.com/test',key='test'),{'ok':True})
