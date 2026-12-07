@@ -5,7 +5,7 @@ import socket
 import tempfile
 import unittest
 from unittest.mock import patch
-from worker.api import ServiceError, generate_script
+from worker.api import ServiceError, generate_script, gemini_request
 from worker.media import commons, Asset, MediaLibrary
 from worker.network import check_url, Redirects
 from worker.options import options, TEMPLATES
@@ -16,6 +16,18 @@ from tests.test_worker import SCRIPT, FakeDB
 
 
 class ProTests(unittest.TestCase):
+    def test_transient_gemini_failure_retries_but_quota_and_invalid_key_stop(self):
+        with patch('worker.api.request',side_effect=[ServiceError('HTTP 503'),{'ok':True}]) as req,patch('worker.api.time.sleep') as sleep:
+            self.assertEqual(gemini_request('https://generativelanguage.googleapis.com/test',key='test'),{'ok':True})
+            self.assertEqual(req.call_count,2);sleep.assert_called_once_with(2)
+        for failure in (ServiceError('quota',quota=True),ServiceError('invalid key',False)):
+            with patch('worker.api.request',side_effect=failure) as req,patch('worker.api.time.sleep') as sleep:
+                with self.assertRaises(ServiceError):gemini_request('https://generativelanguage.googleapis.com/test',key='test')
+                self.assertEqual(req.call_count,1);sleep.assert_not_called()
+        with patch('worker.api.request',side_effect=ServiceError('HTTP 503')) as req,patch('worker.api.time.sleep'):
+            with self.assertRaises(ServiceError):gemini_request('https://generativelanguage.googleapis.com/test',key='test')
+            self.assertEqual(req.call_count,3)
+
     def test_encoder_and_speech_children_do_not_inherit_service_keys(self):
         with patch.dict(os.environ,{'GEMINI_API_KEY':'PRIVATE','SUPABASE_SERVICE_ROLE_KEY':'PRIVATE','WORKER_SECRET':'PRIVATE','PIPER_MODEL':'/app/model.onnx'}):
             child=child_environment()

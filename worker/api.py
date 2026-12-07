@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
@@ -33,7 +34,8 @@ def request(url, *, key, method='POST', payload=None, raw=None, content_type='ap
         if code == 429:
             raise ServiceError(f'{service}: đã chạm hạn mức API miễn phí; chờ thử lại.', quota=True) from None
         # Classify fixed upstream conditions; never expose an arbitrary response body.
-        detail = 'Kiểm tra cấu hình trong trang quản trị.'
+        detail = ('Dịch vụ tạm thời chưa sẵn sàng; sẽ thử lại có giới hạn.'
+                  if code >= 500 or code == 408 else 'Kiểm tra cấu hình trong trang quản trị.')
         status = ''
         try:
             data = json.loads(exc.read(16384))
@@ -74,6 +76,17 @@ class Supabase:
 
     def remove(self, path):
         return request(f'{self.url}/storage/v1/object/studio-videos', key=self.key, method='DELETE', payload={'prefixes': [path]})
+
+
+def gemini_request(url, **kwargs):
+    """Retry transient generation failures only, never quota or database writes."""
+    for attempt in range(3):
+        try:
+            return request(url, **kwargs)
+        except ServiceError as exc:
+            if not exc.retryable or exc.quota or attempt == 2:
+                raise
+            time.sleep((2, 5)[attempt])
 
 
 SCRIPT_SCHEMA = {
@@ -130,7 +143,7 @@ def generate_script(job):
     if template['factual'] and not references:
         raise ServiceError('Chủ đề thực tế cần tài liệu nguồn. Thêm URL bài NASA/ESA/NOAA/NIST/WHO để Gemini đối chiếu; hoặc chọn mẫu hư cấu.', False)
     def ask(prompt, schema, temperature=.5):
-        result = request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+        result = gemini_request(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
                      key=os.environ['GEMINI_API_KEY'], timeout=90,
                      payload={'contents': [{'parts': [{'text': json.dumps(prompt, ensure_ascii=False)}]}],
                               'generationConfig': {'temperature': temperature, 'maxOutputTokens': 6000,
