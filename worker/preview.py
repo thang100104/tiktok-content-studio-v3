@@ -82,9 +82,16 @@ def start():
 def run():
     started = time.monotonic()
     try:
+        db=Supabase()
+        accounts=request(db.url+'/rest/v1/accounts?handle=eq.bianmoingay.vn&select=id,niche&limit=2',key=db.key,method='GET')
+        if len(accounts)!=1:
+            raise ServiceError('Cần đúng một kênh bianmoingay.vn hiện có để lấy ngữ cảnh nghiệm thu; không tự tạo/sửa kênh thật.',False)
+        account=accounts[0]
+        recent=request(db.url+f"/rest/v1/videos?account_id=eq.{account['id']}&select=title&order=created_at.desc&limit=40",key=db.key,method='GET')
         job = {'topic': 'Điều gì xảy ra nếu Mặt Trời đột nhiên biến mất?', 'style': 'Phim tài liệu khoa học',
-               'niche': 'Bí ẩn khoa học', 'duration': 45, 'options': {'template':'cosmos','resolution':'auto',
+               'niche': account['niche'], 'recent_titles':[v['title'] for v in recent], 'duration': 45, 'options': {'template':'cosmos','resolution':'auto',
                'media_source':'auto','voice_id':'female','music':True,'subtitles':True,'auto_idea':False}}
+        STATE['source_channel']={'handle':'bianmoingay.vn','existing_channel_verified':True,'history_titles_considered':len(recent)}
         script = generate_script(job)
         STATE.update(status='rendering', percent=18)
         def progress(state, detail):
@@ -92,7 +99,7 @@ def run():
         video = render_video(script,45,True,DIRECTORY.name,progress,settings=job['options'])
         report = json.loads((Path(DIRECTORY.name)/'render-report.json').read_text())
         STATE.update(status='uploading', percent=95, detail='Kiểm tra private Storage bằng namespace thử riêng')
-        checks = storage_check(Supabase(),script,video)
+        checks = storage_check(db,script,video)
         if not STATE.get('cleanup_complete'):
             raise ServiceError('Đã dựng video nhưng dọn namespace thử chưa xong; cần kiểm tra trước khi nghiệm thu.',False)
         STATE.update(status='completed', percent=100, detail='Video thử đã dựng và kiểm tra Storage',
