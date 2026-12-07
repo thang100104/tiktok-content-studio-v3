@@ -27,6 +27,11 @@ class ProTests(unittest.TestCase):
             result=generate_script({'topic':'Mặt Trời','style':'Khoa học','duration':15})
             self.assertEqual(sum(len(s['narration'].split()) for s in result['scenes']),54)
             self.assertEqual(req.call_count,3)
+        valid=script(25);valid['scenes'][0]['narration']=' '.join(['từ']*9)
+        with patch.dict(os.environ,{'FREE_TIER_CONFIRMED':'true','GEMINI_API_KEY':'test'}),patch('worker.api.gemini_request') as req:
+            req.side_effect=[{'candidates':[{'content':{'parts':[{'text':json.dumps(s)}]}}]} for s in (valid,{'supported':True})]
+            generate_script({'topic':'Mặt Trời','style':'Khoa học','duration':15})
+            self.assertEqual(req.call_count,2)
         with patch.dict(os.environ,{'FREE_TIER_CONFIRMED':'true','GEMINI_API_KEY':'test'}),patch('worker.api.gemini_request',return_value={'candidates':[{'content':{'parts':[{'text':json.dumps(script(5))}]}}]}) as req:
             with self.assertRaises(ServiceError):generate_script({'topic':'Mặt Trời','style':'Khoa học','duration':15})
             self.assertEqual(req.call_count,2)
