@@ -43,9 +43,9 @@ class Asset:
 # Unknown/third-party rights from arbitrary search results are NOT presumed free.
 NASA_REVIEWED = {
     'GSFC_20150914_SDO_m11993_transit': 'NASA/SDO — Genna Duberstein, William D. Pesnell, Sarah Frazier',
-    'GSFC_20160624_SDO_m12292_DoubleEclipse': 'NASA/SDO — Goddard Space Flight Center',
-    'GSFC_20170211_SDO_m12500_Year7': 'NASA/SDO — Scott Wiessinger, Tom Bridgman',
 }
+# DoubleEclipse includes explanatory titles/diagrams inside the portrait crop;
+# Year7 exceeds the bounded asset download. Neither is an approved stock clip.
 
 
 def nasa(query, kind='video'):
