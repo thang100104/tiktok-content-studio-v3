@@ -1,4 +1,4 @@
-# Điều tra Cloudflare451 — cập nhật 08/12/2026
+# Điều tra Cloudflare451 — cập nhật 09/12/2026
 
 Quan sát bằng HTTPS từ môi trường hiện tại, không dùng proxy/VPN hoặc đổi domain:
 
@@ -7,6 +7,7 @@ Quan sát bằng HTTPS từ môi trường hiện tại, không dùng proxy/VPN 
 - Backend `https://tiktok-studio-renderer-us.onrender.com/healthz`:200, V3.0.0. Supabase cron hiện có vẫn active. Chưa đổi backend/database để chữa lỗi frontend.
 - Cloudflare [tài liệu error categories](https://developers.cloudflare.com/fundamentals/reference/error-responses/) xếp1026 vào nhóm legal. Mã này không tự cho biết người khiếu nại, lý do cụ thể, phạm vi địa lý hay kết luận vi phạm. Cần thông báo tài khoản/report ID và phản hồi của Cloudflare.
 - Quyền Wrangler hiện có user/account read và Pages write; không có quyền Trust & Safety để đọc/kháng nghị báo cáo. Không tự mở rộng OAuth sang billing. Cần đúng phiên Dashboard của chủ tài khoản. Thư trao đổi, thông tin người khiếu nại và report ID riêng được giữ ngoài kho mã public.
+- Chủ tài khoản đã cung cấp thông báo Trust & Safety: hạn chế liên quan khiếu nại nhãn hiệu. Đây không phải lỗi build. Thông báo chỉ định kênh phản hồi chính thức và có yêu cầu riêng nếu chọn gửi counter-notice; nội dung riêng được giữ ngoài Git.
 
 Không công bố deployment hash như đường truy cập thay thế cho website bị hạn chế. Không tạo hostname mới, chuyển hosting, đổi vùng truy cập hoặc triển khai lại để tránh451. Frontend V4 giữ ở local/PR cho tới khi xác minh và giải quyết hạn chế.
 
@@ -15,6 +16,8 @@ Không công bố deployment hash như đường truy cập thay thế cho websi
 Chủ tài khoản đăng nhập Cloudflare → Abuse reports/Trust & Safety, đọc report/mitigation liên quan project. Theo [hướng dẫn xem báo cáo](https://developers.cloudflare.com/fundamentals/reference/report-abuse/submit-report/), quyền Admin/Super Admin/Trust & Safety thích hợp là điều kiện để xem. Nếu có mitigation, dùng mục request review/appeal của báo cáo; nếu không thấy, mở support case chính thức từ Dashboard và dẫn project/deployment/Ray.
 
 Không gửi khóa, token, thông tin người dùng Studio hoặc video riêng vào ticket. Nếu yêu cầu counter-notice có tuyên bố pháp lý, không tự ký thay chủ tài khoản; chủ tài khoản phải xem và thực hiện phần đó.
+
+Bản hỏi làm rõ và đề xuất khắc phục riêng đã được chuẩn bị cho chủ tài khoản, chưa gửi. Bản này không thay thế counter-notice, không chứa tuyên thệ hoặc chấp thuận thẩm quyền xét xử thay chủ tài khoản.
 
 ## Nhận diện độc lập trong bản V4 chờ duyệt
 
