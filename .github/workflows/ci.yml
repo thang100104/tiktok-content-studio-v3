@@ -1,7 +1,7 @@
 name: Kiểm thử Studio
 on:
   push:
-    branches: [main]
+    branches: [main, v4-ai-video-pro]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -26,6 +26,9 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng fonts-dejavu-core
       - run: pip install -r worker/requirements.txt
+      - run: python -m worker.download_voice /tmp/studio-voices
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
-      - run: python scripts/smoke_render.py --voice
+      - run: python scripts/smoke_render.py --voice --six-scenes
+        env:
+          PIPER_MODEL: /tmp/studio-voices/vi_VN-vais1000-medium.onnx
       # A single short fixture validates the encoder; production videos never run in Actions.

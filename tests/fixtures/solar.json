@@ -1,0 +1,12 @@
+{
+  "title": "Nếu Mặt Trời đột nhiên biến mất?",
+  "caption": "Một thí nghiệm tưởng tượng, không phải hiện tượng có thể xảy ra đột ngột trong thực tế. Nguồn: NASA SOHO, NASA Space Place, NASA Sun Facts. #bianmoingay #khoahoc #vutru #mattroi",
+  "scenes": [
+    {"headline":"Mặt Trời biến mất?","text":"Một giả định để hiểu vai trò của ngôi sao gần chúng ta nhất.","narration":"Mặt Trời biến mất, chuyện gì xảy ra?","visual_query":"Sun SDO","keywords":["Mặt Trời"],"source_ids":[]},
+    {"headline":"Chỉ là thí nghiệm tưởng tượng","text":"Mặt Trời không thể đột ngột biến mất như trong giả định này.","narration":"Trước hết, đây chỉ là thí nghiệm tưởng tượng. Mặt Trời không thể đột ngột biến mất như vậy trong thực tế.","visual_query":"Earth from space","keywords":["tưởng tượng"],"source_ids":["S2"]},
+    {"headline":"Không tối ngay lập tức","text":"Ánh sáng cần khoảng hơn tám phút để đi từ Mặt Trời đến Trái Đất.","narration":"Chúng ta chưa thấy trời tối ngay. Ánh sáng Mặt Trời cần khoảng hơn tám phút để tới Trái Đất.","visual_query":"Sun SDO","keywords":["tám phút"],"source_ids":["S1"]},
+    {"headline":"Quỹ đạo sẽ thay đổi","text":"Lực hấp dẫn của Mặt Trời giữ Trái Đất trên quỹ đạo quanh nó.","narration":"Mặt Trời còn giữ các hành tinh bằng lực hấp dẫn. Nếu không còn lực hút ấy, Trái Đất sẽ rời quỹ đạo hiện tại.","visual_query":"Earth planet space","keywords":["lực hấp dẫn"],"source_ids":["S2"]},
+    {"headline":"Trái Đất nguội dần","text":"Mất nguồn sáng và nhiệt chính không có nghĩa đại dương đóng băng ngay.","narration":"Mất nguồn sáng và nhiệt chính, Trái Đất sẽ nguội dần. Quang hợp thông thường ngừng lại, nhưng đại dương không đóng băng tức thì.","visual_query":"Earth night city lights","keywords":["nguội dần"],"source_ids":["S3"]},
+    {"headline":"Một ngôi sao thiết yếu","text":"Bạn muốn tìm hiểu điều gì khác về Hệ Mặt Trời?","narration":"Giả định này cho thấy chúng ta cần Mặt Trời đến mức nào. Bạn muốn khám phá câu hỏi nào tiếp theo?","visual_query":"night sky stars","keywords":["Mặt Trời"],"source_ids":["S3"]}
+  ]
+}

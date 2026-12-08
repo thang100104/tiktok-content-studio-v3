@@ -2289,3 +2289,33 @@ td,
     transition: none !important;
   }
 }
+
+/* V4 production controls preserve the original dark studio. */
+.release-banner { display:flex; align-items:flex-start; gap:10px; padding:14px 17px; margin-bottom:24px; border:1px solid #514268; background:#211b30; color:#c6b2e8; border-radius:9px; font-size:.875rem; line-height:1.65; }
+.release-banner svg { flex-shrink:0; margin-top:3px; }
+.template-fieldset { border:0; margin:24px 0 28px; padding:0; min-width:0; }
+.template-fieldset legend { font-size:1rem; margin-bottom:15px; }
+.template-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.template-card { margin:0; position:relative; padding:16px 13px; display:grid; grid-template-columns:24px 1fr; gap:8px 10px; border:1px solid #323747; border-radius:9px; background:#141a25; cursor:pointer; }
+.template-card.selected { border-color:var(--template-accent); background:color-mix(in srgb,var(--template-accent) 8%,#11151e); }
+.template-card input { position:absolute; right:9px; top:9px; width:13px; height:13px; }
+.template-card svg { color:var(--template-accent); grid-row:span 2; }
+.template-card strong { padding-right:14px; font-size:.875rem; font-weight:600; line-height:1.5; }
+.template-card small { grid-column:2; font-size:.75rem; color:#9ca6bc; }
+.pro-aside { position:sticky; top:20px; align-self:start; }
+.pro-aside h2 { margin-top:18px; }
+.pro-checklist { padding-left:19px; color:#b7c0d2; line-height:2.1; font-size:.9rem; }
+.pro-aside .note { margin-top:20px; }
+.job-progress { margin-top:9px; min-width:145px; }
+.job-progress progress { width:100%; display:block; height:5px; accent-color:#a68aff; }
+.job-progress small { display:block; margin-top:5px; font-size:.75rem; color:#9da5ba; max-width:220px; white-space:normal; }
+.review-actions { display:flex; gap:15px; flex-wrap:wrap; margin:18px 0; }
+.review-actions .button { width:auto; flex:1; white-space:normal; }
+.media-credits { border-top:1px solid #34384a; padding-top:16px; margin-top:16px; }
+.media-credits summary { cursor:pointer; font-size:.94rem; }
+.media-credits p { font-size:.875rem; margin-top:14px; overflow-wrap:anywhere; }
+.media-credits a { color:#bda8ef; text-decoration:underline; }
+.video-info .badge { margin-top:10px; }
+footer span.independence-note { display:block; color:#9ba5ba; line-height:1.6; font-size:.72rem; }
+@media(max-width:760px) { footer { flex-wrap:wrap; } footer span.independence-note { flex-basis:100%; order:1; margin-left:0; } }
+@media(max-width:480px) { .template-grid { grid-template-columns:1fr; } .form-two { grid-template-columns:1fr; gap:0; } .template-card { padding:15px; } }

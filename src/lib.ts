@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import type { RenderMetadata } from "./production";
 export const projectUrl =
   import.meta.env.VITE_SUPABASE_URL ||
   "https://qtwgpgmaphiyearlhkbc.supabase.co";
@@ -66,6 +67,8 @@ export type Job = {
   scheduled_for: string;
   error: string | null;
   script: unknown;
+  pipeline_version?: number;
+  progress?: number;
 };
 export type Schedule = {
   id: string;
@@ -85,10 +88,15 @@ export type Video = {
   bytes: number;
   duration: number;
   created_at: string;
+  job_id: string;
+  render_metadata?: RenderMetadata;
+  review_status?: "pending" | "approved" | "changes_requested";
+  review_notes?: string;
 };
 export type Health = {
   heartbeat_at: string | null;
   last_error: string | null;
   paused: boolean;
   daily_limit: number;
+  quota_until?: string | null;
 };

@@ -74,7 +74,7 @@ class WorkerTests(unittest.TestCase):
                 if name=='completion_receipt':return True
                 return super().rpc(name,**payload)
         db=LostResponseDB()
-        with patch('worker.runner.render_video',side_effect=self.fake_render):process_one(db)
+        with patch('worker.runner.legacy_render_video',side_effect=self.fake_render):process_one(db)
         self.assertEqual(db.removed,[])
         self.assertNotIn('fail_job',[n for n,_ in db.calls])
 
@@ -83,23 +83,23 @@ class WorkerTests(unittest.TestCase):
 
     def test_completed_job_uploads_and_commits_once(self):
         db=FakeDB()
-        with patch('worker.runner.render_video',side_effect=self.fake_render):self.assertTrue(process_one(db))
+        with patch('worker.runner.legacy_render_video',side_effect=self.fake_render):self.assertTrue(process_one(db))
         self.assertEqual([n for n,_ in db.calls].count('complete_job'),1)
         self.assertNotIn('fail_job',[n for n,_ in db.calls]);self.assertEqual(db.removed,[])
 
     def test_cancelled_upload_is_cleaned_and_not_completed(self):
         db=FakeDB(complete=False)
-        with patch('worker.runner.render_video',side_effect=self.fake_render):process_one(db)
+        with patch('worker.runner.legacy_render_video',side_effect=self.fake_render):process_one(db)
         self.assertEqual(db.removed,['workspace/job/token.mp4'])
         self.assertIn('fail_job',[n for n,_ in db.calls])
 
     def test_cancelled_lease_never_starts_ffmpeg(self):
         db=FakeDB(progress=False)
-        with patch('worker.runner.render_video') as render:process_one(db);render.assert_not_called()
+        with patch('worker.runner.legacy_render_video') as render:process_one(db);render.assert_not_called()
 
     def test_arbitrary_exception_never_leaks_secret(self):
         db=FakeDB()
-        with patch('worker.runner.render_video',side_effect=ValueError('secret-key-do-not-leak')):process_one(db)
+        with patch('worker.runner.legacy_render_video',side_effect=ValueError('secret-key-do-not-leak')):process_one(db)
         self.assertNotIn('secret-key-do-not-leak',json.dumps(db.calls))
 
     def test_tick_requires_secret_and_public_health_has_no_credentials(self):

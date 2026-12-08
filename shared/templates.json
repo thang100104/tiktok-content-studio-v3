@@ -1,0 +1,12 @@
+[
+  {"id":"cosmos","name":"Bí ẩn vũ trụ","accent":"#63D8FF","music":"mystery","motion":"zoom_in","tone":"bí ẩn","factual":true},
+  {"id":"facts","name":"Sự thật thú vị","accent":"#FFD66B","music":"curious","motion":"pan","tone":"chia sẻ kiến thức","factual":true},
+  {"id":"nature","name":"Khám phá thiên nhiên","accent":"#7EE0B0","music":"calm","motion":"zoom_out","tone":"thuyết minh","factual":true},
+  {"id":"history","name":"Bí ẩn lịch sử","accent":"#EAB879","music":"mystery","motion":"pan","tone":"kể chuyện","factual":true},
+  {"id":"science","name":"Kiến thức khoa học","accent":"#8AC8FF","music":"curious","motion":"zoom_in","tone":"thuyết minh","factual":true},
+  {"id":"fiction","name":"Kể chuyện kinh dị hư cấu","accent":"#F28F9C","music":"suspense","motion":"zoom_in","tone":"bí ẩn","factual":false},
+  {"id":"motivation","name":"Động lực cuộc sống","accent":"#FFD19A","music":"hopeful","motion":"zoom_out","tone":"kể chuyện","factual":false},
+  {"id":"technology","name":"Công nghệ AI","accent":"#B5A0FF","music":"electronic","motion":"pan","tone":"chia sẻ kiến thức","factual":true},
+  {"id":"life","name":"Kiến thức đời sống","accent":"#F5AACA","music":"calm","motion":"zoom_out","tone":"chia sẻ kiến thức","factual":true},
+  {"id":"world","name":"Khám phá thế giới","accent":"#6CD7D4","music":"hopeful","motion":"pan","tone":"thuyết minh","factual":true}
+]

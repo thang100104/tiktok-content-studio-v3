@@ -1,6 +1,8 @@
 .git
 node_modules
 .venv
+.venv*
+.tools
 dist
 .env*
 artifacts
