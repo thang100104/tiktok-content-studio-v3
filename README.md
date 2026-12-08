@@ -42,13 +42,15 @@ Không đặt Gemini/service role key trongVITE hoặc commit. Docker đã cài 
 npm run check
 .venv/bin/python -m unittest discover -s tests -p 'test_*.py' -v
 .venv/bin/python scripts/smoke_render.py --voice
+# Regression ghép 6 cảnh với thời lượng khác nhau:
+.venv/bin/python scripts/smoke_render.py --voice --six-scenes
 ```
 
 Test database chạy PostgreSQL/PGlite thật:25 kênh, RLS/cross-user, lease/quota/lịch, migration giữ dữ liệu,90s/options/batch, progress và duyệt/dựng lại. Smoke dựng fixture MP4 thật và giải mã toàn bộ; không gọi API cloud/media. GitHub Actions chỉ CI/CD, không xử lý hàng đợi sản xuất.
 
 ## Triển khai
 
-Xem [thiết kế, cấu hình và cổng phê duyệt V4](docs/V4.vi.md), [triển khai V3 hiện có](docs/DEPLOYMENT.vi.md), [bảo mật](docs/SECURITY.vi.md), [vận hành/hạn mức](docs/OPERATIONS.vi.md) và [báo cáo V3](docs/VALIDATION.vi.md).
+Xem [thiết kế, cấu hình và cổng phê duyệt V4](docs/V4.vi.md), [nghiệm thu V4](docs/VALIDATION-V4.vi.md), [triển khai V3 hiện có](docs/DEPLOYMENT.vi.md), [bảo mật](docs/SECURITY.vi.md), [vận hành/hạn mức](docs/OPERATIONS.vi.md) và [báo cáo V3](docs/VALIDATION.vi.md).
 
 Dùng Render Web Service Free một instance; không bật billing/thẻ/paid worker/paid cron. Preview backend riêng dùng `PREVIEW_ONLY=true`, không nhận hàng đợi V3; suspend sau test. Free có sleep/cold start,750h chung workspace, hạn mức API/storage/egress, không SLA24/7. 20+ kênh quản lý không đồng nghĩa20+ video/ngày miễn phí.
 

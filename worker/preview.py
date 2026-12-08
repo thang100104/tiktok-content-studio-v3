@@ -10,7 +10,8 @@ import tempfile
 import threading
 import time
 import uuid
-from .api import Supabase, ServiceError, generate_script, request
+from .api import Supabase, ServiceError, generate_script, request, validate_script
+from .research import SOLAR
 from .renderer import render_video
 
 STATE = {'status': 'idle', 'percent': 0}
@@ -68,18 +69,30 @@ def storage_check(db, script, video):
             STATE['cleanup_errors'] = errors
 
 
-def start():
+def validate_checkpoint(value):
+    validate_script(value)
+    verification=value.get('verification')
+    if (value.get('references') != SOLAR or not isinstance(verification,dict) or
+        verification.get('method') not in ('evidence_check','manual_evidence_check') or
+        verification.get('human_review_required') is not True):
+        raise ServiceError('Checkpoint cần tài liệu NASA và thông tin đã đối chiếu.',False)
+    return value
+
+
+def start(checkpoint=None):
     global DIRECTORY
+    if checkpoint is not None:validate_checkpoint(checkpoint)
     with GUARD:
         if STATE['status'] != 'idle':
             return False
-        STATE.update(status='generating', percent=5, detail='Gemini viết kịch bản và đối chiếu nguồn NASA')
+        STATE.update(status='generating', percent=5, detail='Chuẩn bị kịch bản nghiệm thu',
+                     script_origin='operator_checkpoint' if checkpoint is not None else 'cloud_gemini')
     DIRECTORY = tempfile.TemporaryDirectory(prefix='studio-v4-acceptance-')
-    threading.Thread(target=run, daemon=True).start()
+    threading.Thread(target=run, args=(checkpoint,), daemon=True).start()
     return True
 
 
-def run():
+def run(checkpoint=None):
     started = time.monotonic()
     try:
         db=Supabase()
@@ -91,8 +104,9 @@ def run():
         job = {'topic': 'Điều gì xảy ra nếu Mặt Trời đột nhiên biến mất?', 'style': 'Phim tài liệu khoa học',
                'niche': account['niche'], 'recent_titles':[v['title'] for v in recent], 'duration': 45, 'options': {'template':'cosmos','resolution':'auto',
                'media_source':'auto','voice_id':'female','music':True,'subtitles':True,'auto_idea':False}}
-        STATE['source_channel']={'handle':'bianmoingay.vn','existing_channel_verified':True,'history_titles_considered':len(recent)}
-        script = generate_script(job,lambda detail:STATE.update(detail=detail))
+        STATE['source_channel']={'handle':'bianmoingay.vn','existing_channel_verified':True,
+                                 'history_titles_loaded':len(recent),'history_titles_considered':0 if checkpoint else len(recent)}
+        script = checkpoint if checkpoint is not None else generate_script(job,lambda detail:STATE.update(detail=detail))
         STATE.update(status='rendering', percent=18, script=script)
         def progress(state, detail):
             STATE.update(detail=detail, percent=min(90, STATE['percent']+3))

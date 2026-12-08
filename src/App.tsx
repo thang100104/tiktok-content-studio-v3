@@ -1403,7 +1403,7 @@ export default function App() {
         </main>
         <footer>
           CONTENT STUDIO <b>V4</b>
-          <span>Được xây cho những ý tưởng không ngừng.</span>
+          <span className="independence-note">Ứng dụng độc lập; không liên kết hoặc được TikTok bảo trợ.</span>
           <span>VI · GMT+7</span>
         </footer>
       </div>

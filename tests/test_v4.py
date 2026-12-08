@@ -16,6 +16,19 @@ from tests.test_worker import SCRIPT, FakeDB
 
 
 class ProTests(unittest.TestCase):
+    def test_preview_checkpoint_requires_review_and_exact_curated_evidence(self):
+        from worker.preview import validate_checkpoint
+        from worker.research import SOLAR
+        import copy
+        value=copy.deepcopy(SCRIPT)
+        for verification in (None,'not a review',{'method':'unverified'},{'method':'manual_evidence_check','human_review_required':False}):
+            value.update(references=SOLAR,verification=verification)
+            with self.assertRaises(ServiceError):validate_checkpoint(value)
+        value['verification']={'method':'manual_evidence_check','human_review_required':True}
+        self.assertIs(validate_checkpoint(value),value)
+        value['references']=[]
+        with self.assertRaises(ServiceError):validate_checkpoint(value)
+
     def test_short_narration_is_revised_once_before_evidence_audit(self):
         def script(count):
             return {'title':'Một thí nghiệm về Mặt Trời','caption':'Khoa học', 'scenes':[
@@ -145,6 +158,11 @@ class ProTests(unittest.TestCase):
                 client.request('POST','/tick',body='{}',headers={'Authorization':'Bearer '+'b'*32})
                 response=client.getresponse();self.assertEqual(response.status,409);response.read();claim.assert_not_called()
                 client.request('GET','/preview/status');response=client.getresponse();self.assertEqual(response.status,401);response.read()
+                client.request('GET','/preview/video');response=client.getresponse();self.assertEqual(response.status,401);response.read()
+                client.request('POST','/preview',body='{}',headers={'Authorization':'Bearer '+'b'*32,'Content-Length':'64001'})
+                response=client.getresponse();self.assertEqual(response.status,413);response.read()
+                client.request('POST','/preview',body=json.dumps({'script':SCRIPT}),headers={'Authorization':'Bearer '+'b'*32})
+                response=client.getresponse();self.assertEqual(response.status,400);response.read()
                 client.close()
         finally:server.shutdown();server.server_close()
 

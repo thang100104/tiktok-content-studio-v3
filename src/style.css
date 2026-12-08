@@ -2316,4 +2316,6 @@ td,
 .media-credits p { font-size:.875rem; margin-top:14px; overflow-wrap:anywhere; }
 .media-credits a { color:#bda8ef; text-decoration:underline; }
 .video-info .badge { margin-top:10px; }
+footer span.independence-note { display:block; color:#9ba5ba; line-height:1.6; font-size:.72rem; }
+@media(max-width:760px) { footer { flex-wrap:wrap; } footer span.independence-note { flex-basis:100%; order:1; margin-left:0; } }
 @media(max-width:480px) { .template-grid { grid-template-columns:1fr; } .form-two { grid-template-columns:1fr; gap:0; } .template-card { padding:15px; } }

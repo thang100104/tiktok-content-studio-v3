@@ -59,7 +59,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(401,{'error':'unauthorized'})
         if os.environ.get('PREVIEW_ONLY')=='true' and self.path=='/preview':
             from . import preview
-            accepted=preview.start()
+            try:
+                length=int(self.headers.get('Content-Length','0'))
+                if length<0 or length>64000:return self.reply(413,{'error':'body_too_large'})
+                self.connection.settimeout(5)
+                payload=json.loads(self.rfile.read(length) or b'{}')
+                if not isinstance(payload,dict) or set(payload)-{'script'}:
+                    return self.reply(400,{'error':'invalid_preview_body'})
+                accepted=preview.start(payload.get('script'))
+            except (ValueError,TypeError,TimeoutError,OSError):
+                return self.reply(400,{'error':'invalid_preview_body'})
+            except preview.ServiceError:
+                return self.reply(400,{'error':'invalid_checkpoint'})
             return self.reply(202 if accepted else 409,{'status':'accepted' if accepted else 'already_started'})
         if self.path!='/tick':
             return self.reply(404,{'error':'not_found'})
