@@ -230,6 +230,10 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
     playlist.write_text(''.join(f"file 'part-{i}.mp4'\nduration {seconds:.9f}\n" for i,seconds in enumerate(durations)))
     joined, result = directory/'joined.mp4', directory/'video.mp4'
     run([binary, '-v', 'error', '-y', '-f', 'concat', '-safe', '1', '-i', str(playlist), '-c', 'copy', '-t', str(duration), str(joined)])
+    # Each part already contains its exact CFR frame count and has no B-frames.
+    # Reset copied packet timestamps: AAC priming otherwise shifts the first
+    # video packet and makes avg_frame_rate drift on some FFmpeg versions.
+    video_timestamps = ['-bsf:v', 'setts=pts=N/(30*TB):dts=N/(30*TB):duration=1/(30*TB)']
     if settings['music']:
         music = directory/'music.wav'
         compose(music, duration, template['music'], [s['start'] for s in scene_report[1:]])
@@ -238,9 +242,10 @@ def render_video(script, duration, voice, directory, progress=lambda *_: None, s
                '[voice][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=9[out]')
         run([binary, '-v', 'error', '-y', '-filter_complex_threads', '1', '-i', str(joined), '-i', str(music),
              '-filter_complex', mix, '-map', '0:v', '-map', '[out]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '96k',
-             '-t', str(duration), '-movflags', '+faststart', str(result)])
+             *video_timestamps, '-t', str(duration), '-movflags', '+faststart', str(result)])
     else:
-        run([binary, '-v', 'error', '-y', '-i', str(joined), '-c', 'copy', '-t', str(duration), '-movflags', '+faststart', str(result)])
+        run([binary, '-v', 'error', '-y', '-i', str(joined), '-c', 'copy', *video_timestamps,
+             '-t', str(duration), '-movflags', '+faststart', str(result)])
     if result.stat().st_size > 20_000_000:
         compressed = directory/'compressed.mp4'
         run([binary, '-v', 'error', '-y', '-threads', '1', '-i', str(result), '-c:v', 'libx264', '-preset', 'ultrafast',
